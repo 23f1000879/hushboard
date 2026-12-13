@@ -1,0 +1,20 @@
+<nav class="staff-nav" aria-label="Staff navigation">
+  <a href="{% url 'admin:index' %}"{% if staff_overview_current %} aria-current="page"{% endif %}>
+    <span class="staff-icon icon-home" aria-hidden="true"></span>Overview
+  </a>
+  {% for item in staff_nav %}
+    <a href="{{ item.url }}"{% if item.icon == "reports" and original.is_report %} aria-current="location"{% elif item.current %}{% if item.icon != "questions" or not original.is_report %} aria-current="location"{% endif %}{% endif %}>
+      <span class="staff-icon icon-{{ item.icon }}" aria-hidden="true"></span>{{ item.label }}
+    </a>
+  {% endfor %}
+  {% if extra_tools %}
+    <details class="staff-more"{% if extra_tools_current %} open{% endif %}>
+      <summary>More tools</summary>
+      <div>
+        {% for item in extra_tools %}
+          <a href="{{ item.url }}"{% if item.current %} aria-current="location"{% endif %}>{{ item.label|capfirst }}</a>
+        {% endfor %}
+      </div>
+    </details>
+  {% endif %}
+</nav>

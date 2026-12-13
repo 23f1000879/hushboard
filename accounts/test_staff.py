@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Permission
+from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
 from django.urls import reverse
 
@@ -48,3 +48,17 @@ class StaffDashboardTests(TestCase):
 
         flags_url = reverse("admin:forum_contentflag_changelist", query={"handled_at__isnull": "True"})
         self.assertContains(self.client.get(flags_url), "Flagged discussion")
+
+    def test_group_pages_share_staff_navigation_with_permission_checks(self):
+        user = get_user_model().objects.create_user("group-reader", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_group"))
+        group = Group.objects.create(name="Discussion helpers")
+        self.client.force_login(user)
+
+        groups = reverse("admin:auth_group_changelist")
+        for url in (groups, reverse("admin:auth_group_change", args=[group.pk])):
+            page = self.client.get(url)
+            self.assertContains(page, 'aria-label="Staff navigation"')
+            self.assertContains(page, '<details class="staff-more" open>')
+            self.assertContains(page, f'<a href="{groups}" aria-current="location">Groups</a>')
+            self.assertNotContains(page, reverse("admin:auth_user_changelist"))

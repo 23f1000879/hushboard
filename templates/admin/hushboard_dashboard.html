@@ -1,48 +1,10 @@
 {% extends "admin/base_site.html" %}
-{% load static %}
 {% block bodyclass %}{{ block.super }} staff-home{% endblock %}
-{% block extrastyle %}
-  {{ block.super }}
-  <link rel="stylesheet" href="{% static 'admin/hushboard.css' %}">
-{% endblock %}
 {% block nav-breadcrumbs %}{% endblock %}
-{% block nav-sidebar %}{% endblock %}
 {% block content_title %}{% endblock %}
-
-{% block branding %}
-  <a class="staff-brand" href="{% url 'admin:index' %}">
-    <span class="staff-mark" aria-hidden="true">···</span><span>hushboard<span class="brand-dot">.</span></span>
-    <span class="staff-label">Staff</span>
-  </a>
-{% endblock %}
-
-{% block usertools %}
-  <div class="staff-controls">
-    {% if site_url %}<a href="{{ site_url }}">View site <span aria-hidden="true">↗</span></a>{% endif %}
-    {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
-    <form method="post" action="{% url 'admin:logout' %}">
-      {% csrf_token %}<button class="staff-signout" type="submit">Sign out</button>
-    </form>
-  </div>
-{% endblock %}
 
 {% block content %}
   <div id="content-main" class="staff-dashboard">
-    <nav class="staff-nav" aria-label="Staff navigation">
-      <a href="{% url 'admin:index' %}" aria-current="page"><span class="staff-icon icon-home" aria-hidden="true"></span>Overview</a>
-      {% for item in staff_nav %}
-        <a href="{{ item.url }}"><span class="staff-icon icon-{{ item.icon }}" aria-hidden="true"></span>{{ item.label }}</a>
-      {% endfor %}
-      {% if extra_tools %}
-        <details class="staff-more">
-          <summary>More tools</summary>
-          <div>
-            {% for item in extra_tools %}<a href="{{ item.url }}">{{ item.label|capfirst }}</a>{% endfor %}
-          </div>
-        </details>
-      {% endif %}
-    </nav>
-
     <div class="staff-main">
       <header class="dashboard-heading"><h1>Staff dashboard</h1></header>
       {% if flags_url %}

@@ -1,0 +1,32 @@
+{% extends "admin/base.html" %}
+{% load static %}
+
+{% block title %}{% if subtitle %}{{ subtitle }} | {% endif %}{{ title }} | {{ site_title }}{% endblock %}
+{% block bodyclass %}{{ block.super }} staff-shell{% endblock %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/hushboard.css' %}">
+{% endblock %}
+
+{% block branding %}
+  <a class="staff-brand" href="{% url 'admin:index' %}">
+    <span class="staff-mark" aria-hidden="true">···</span><span>hushboard<span class="brand-dot">.</span></span>
+    <span class="staff-label">Staff</span>
+  </a>
+{% endblock %}
+
+{% block usertools %}
+  {% if has_permission %}
+    <div class="staff-controls">
+      {% if site_url %}<a href="{{ site_url }}">View site <span aria-hidden="true">↗</span></a>{% endif %}
+      {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
+      <form method="post" action="{% url 'admin:logout' %}">
+        {% csrf_token %}<button class="staff-signout" type="submit">Sign out</button>
+      </form>
+    </div>
+  {% endif %}
+{% endblock %}
+
+{% block nav-sidebar %}
+  {% if has_permission %}{% include "admin/staff_nav.html" %}{% endif %}
+{% endblock %}

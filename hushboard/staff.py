@@ -11,6 +11,16 @@ from accounts.throttle import throttle_post
 from forum.models import ContentFlag, Reply, Thread, Topic
 
 
+STAFF_SECTIONS = (
+    ("flags", "Open flags", "forum_contentflag", "?handled_at__isnull=True"),
+    ("questions", "Questions", "forum_thread", "?is_report__exact=0"),
+    ("reports", "Bribery reports", "forum_thread", "?is_report__exact=1"),
+    ("replies", "Replies", "forum_reply", ""),
+    ("topics", "Topics", "forum_topic", ""),
+    ("accounts", "Accounts", "auth_user", ""),
+)
+
+
 class StaffLoginForm(AdminAuthenticationForm):
     username = UsernameField(
         label="Admin email or username",
@@ -36,47 +46,68 @@ class HushboardAdminSite(AdminSite):
     def login(self, request, extra_context=None):
         return super().login(request, extra_context)
 
-    def index(self, request, extra_context=None):
-        open_flags = ContentFlag.objects.filter(handled_at__isnull=True)
-        sections = [
-            ("flags", "Open flags", "forum_contentflag", open_flags, "?handled_at__isnull=True"),
-            ("questions", "Questions", "forum_thread", Thread.objects.filter(is_report=False), "?is_report__exact=0"),
-            ("reports", "Bribery reports", "forum_thread", Thread.objects.filter(is_report=True), "?is_report__exact=1"),
-            ("replies", "Replies", "forum_reply", Reply.objects.all(), ""),
-            ("topics", "Topics", "forum_topic", Topic.objects.all(), ""),
-            ("accounts", "Accounts", "auth_user", get_user_model().objects.all(), ""),
-        ]
-        apps = self.get_app_list(request)
-        tools = [model for app in apps for model in app["models"]]
+    def each_context(self, request):
+        context = super().each_context(request)
+        if not context["has_permission"]:
+            return context
+
+        tools = [model for app in context["available_apps"] for model in app["models"]]
         permitted_urls = {model["admin_url"] for model in tools if model["admin_url"]}
         destinations = {}
-        overview = []
-        for key, label, model, records, query in sections:
+        primary_urls = set()
+        for key, label, model, query in STAFF_SECTIONS:
             url = reverse(f"{self.name}:{model}_changelist")
             if url not in permitted_urls:
                 continue
-            link = {"label": label, "url": url + query, "icon": key}
-            destinations[key] = link
-            if key not in {"flags", "replies"}:
-                overview.append({**link, "count": records.count()})
+            current = request.path.startswith(url)
+            if key in {"questions", "reports"}:
+                report_filter = request.GET.get("is_report__exact") == "1"
+                current = current and report_filter == (key == "reports")
+            destinations[key] = {"label": label, "url": url + query, "icon": key, "current": current}
+            primary_urls.add(url)
 
-        primary_urls = {link["url"].partition("?")[0] for link in destinations.values()}
-        extra_tools = [
-            {"label": "Earlier submissions" if model["object_name"] == "Submission" else model["name"],
-             "url": model["admin_url"] or model["add_url"]}
-            for model in tools if model["admin_url"] not in primary_urls and (model["admin_url"] or model["add_url"])
-        ]
+        extra_tools = []
+        for model in tools:
+            url = model["admin_url"] or model["add_url"]
+            if url and model["admin_url"] not in primary_urls:
+                extra_tools.append({
+                    "label": "Earlier submissions" if model["object_name"] == "Submission" else model["name"],
+                    "url": url,
+                    "current": request.path.startswith(url),
+                })
+        extra_tools.sort(key=lambda item: item["label"].casefold())
+        context.update(
+            staff_nav=destinations.values(),
+            staff_overview_current=request.path == reverse(f"{self.name}:index"),
+            extra_tools=extra_tools,
+            extra_tools_current=any(item["current"] for item in extra_tools),
+        )
+        if context["staff_overview_current"]:
+            context.update(self.dashboard_context(destinations))
+        return context
+
+    def dashboard_context(self, destinations):
+        metrics = {
+            "questions": Thread.objects.filter(is_report=False),
+            "reports": Thread.objects.filter(is_report=True),
+            "topics": Topic.objects.all(),
+            "accounts": get_user_model().objects.all(),
+        }
         context = {
-            "staff_nav": destinations.values(),
-            "overview": overview,
-            "extra_tools": extra_tools,
-            "flags_url": destinations.get("flags", {}).get("url"),
-            "discussions_url": reverse(f"{self.name}:forum_thread_changelist") if "questions" in destinations else None,
+            "overview": [
+                {**link, "count": metrics[key].count()} for key, link in destinations.items() if key in metrics
+            ]
         }
         if "flags" in destinations:
-            context["open_flag_count"] = open_flags.count()
-            context["open_flags"] = open_flags.select_related("thread").order_by("created_at", "pk")[:4]
+            open_flags = ContentFlag.objects.filter(handled_at__isnull=True)
+            context.update(
+                flags_url=destinations["flags"]["url"],
+                open_flag_count=open_flags.count(),
+                open_flags=open_flags.select_related("thread").order_by("created_at", "pk")[:4],
+            )
         if "questions" in destinations:
-            context["recent_threads"] = Thread.objects.order_by("-created_at", "-pk")[:5]
-
-        return super().index(request, {**(extra_context or {}), **context})
+            context.update(
+                discussions_url=reverse(f"{self.name}:forum_thread_changelist"),
+                recent_threads=Thread.objects.order_by("-created_at", "-pk")[:5],
+            )
+        return context

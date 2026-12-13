@@ -14,7 +14,7 @@ class ThreadForm(forms.ModelForm):
 
 class ReplyForm(forms.Form):
     body = forms.CharField(
-        label="Write a reply", max_length=4000, widget=forms.Textarea(attrs={"rows": 3})
+        label="Write a reply", max_length=4000, widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Share a thought or answer…"})
     )
 
 

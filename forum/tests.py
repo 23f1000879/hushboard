@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import ContentFlag, Thread, ThreadAlias
+from .models import ContentFlag, Reply, Thread, ThreadAlias
 
 
 class DiscussionTests(TestCase):
@@ -20,6 +20,7 @@ class DiscussionTests(TestCase):
         page = self.client.get(reverse("thread", args=[first.pk]))
         self.assertContains(page, alias.name, count=2)
         self.assertContains(page, "Author", count=2)
+        self.assertContains(page, "Sign in to reply")
         self.assertNotContains(page, user.username)
         feed = self.client.get(reverse("explore"), {"q": "help"})
         self.assertContains(feed, alias.name)
@@ -46,3 +47,18 @@ class DiscussionTests(TestCase):
         self.assertNotContains(self.client.get(reverse("explore"), {"q": "sample"}), item.title)
         self.client.post(endpoint, {"action": "restore_selected", "_selected_action": str(flag.pk)})
         self.assertContains(self.client.get(path), item.title)
+
+    def test_reply_pagination_links_return_to_the_thread_after_validation_error(self):
+        user = get_user_model().objects.create_user("reply_reader")
+        self.client.force_login(user)
+        self.client.post(reverse("ask"), {"topic": "life", "title": "A busy discussion", "body": "Question"})
+        thread = Thread.objects.get()
+        alias = ThreadAlias.objects.get(thread=thread, user=user)
+        Reply.objects.bulk_create([Reply(alias=alias, body=f"Reply {number}") for number in range(41)])
+
+        thread_url = reverse("thread", args=[thread.pk])
+        reply_url = reverse("reply", args=[thread.pk])
+        response = self.client.post(f"{reply_url}?page=2", {"body": ""})
+        self.assertContains(response, f'href="{thread_url}?page=1"')
+        self.assertContains(response, f'action="{reply_url}?page=2#reply-form"')
+        self.assertContains(response, "This field is required.")

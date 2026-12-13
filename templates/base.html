@@ -10,24 +10,30 @@
 <body>
   <a class="sr-only focus:not-sr-only" href="#main">Skip to content</a>
   <header class="topbar">
-    <a class="brand" href="{% url 'explore' %}"><span class="mark" aria-hidden="true">··</span> Hushboard</a>
-    {% include "navigation.html" %}
-    <nav class="actions" aria-label="Account">
-      {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary">Sign out</button></form>
-      {% else %}
-        <a href="{% url 'login' %}">Sign in</a>
-        <a class="button" href="{% url 'signup' %}">Create account</a>
-      {% endif %}
-    </nav>
+    <div class="topbar-inner">
+      <a class="brand" href="{% url 'explore' %}"><span class="mark" aria-hidden="true"><span>···</span></span> hushboard<span class="brand-period" aria-hidden="true">.</span></a>
+      <nav class="actions account-nav" aria-label="Account">
+        {% if user.is_authenticated %}
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary">Sign out</button></form>
+        {% else %}
+          <a class="sign-in" href="{% url 'login' %}">Sign in</a>
+          <a class="button secondary" href="{% url 'signup' %}">Create account</a>
+        {% endif %}
+      </nav>
+    </div>
   </header>
-  <main class="layout" id="main" tabindex="-1">
-    {% if messages %}
-      <div class="stack" aria-live="polite">
-        {% for message in messages %}<p class="panel">{{ message }}</p>{% endfor %}
-      </div>
-    {% endif %}
-    {% block content %}{% endblock %}
-  </main>
+  <div class="app-layout">
+    <div class="nav-rail">
+      {% include "navigation.html" %}
+    </div>
+    <main class="layout" id="main" tabindex="-1">
+      {% if messages %}
+        <div class="stack" aria-live="polite">
+          {% for message in messages %}<p class="panel">{{ message }}</p>{% endfor %}
+        </div>
+      {% endif %}
+      {% block content %}{% endblock %}
+    </main>
+  </div>
 </body>
 </html>

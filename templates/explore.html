@@ -1,26 +1,63 @@
 {% extends "base.html" %}
+{% load static %}
 {% block content %}
 <div class="feed-layout">
   <section class="feed" aria-labelledby="explore-heading">
-    <h1 id="explore-heading">Explore</h1>
-    <form class="form search" method="get" action="{% url 'explore' %}" role="search">
-      {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
-      {% if sort != "active" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
-      <label class="sr-only" for="question-search">Search questions</label>
-      <input id="question-search" name="q" value="{{ query }}" type="search" maxlength="120" placeholder="Search questions">
-      <button class="button secondary" type="submit">Search</button>
-    </form>
-    <nav class="chips" aria-label="Filter by topic">
-      <a href="{% url 'explore' %}{% querystring topic=None page=None %}" {% if not topic %}aria-current="page"{% endif %}>All topics</a>
-      {% for key, label in topics %}
-        <a href="{% url 'explore' %}{% querystring topic=key page=None %}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
-      {% endfor %}
-    </nav>
-    <nav class="chips sort-tabs" aria-label="Sort questions">
-      <a href="{% querystring sort='active' page=None %}" {% if sort == "active" %}aria-current="page"{% endif %}>Active</a>
-      <a href="{% querystring sort='new' page=None %}" {% if sort == "new" %}aria-current="page"{% endif %}>Newest</a>
-      <a href="{% querystring sort='unanswered' page=None %}" {% if sort == "unanswered" %}aria-current="page"{% endif %}>Unanswered</a>
-    </nav>
+    <div class="explore-hero">
+      <img class="hero-art" src="{% static 'images/explore-bubbles.webp' %}" width="960" height="640" alt="" fetchpriority="high">
+      <div class="hero-copy">
+        <h1 id="explore-heading">Ask freely.<br><span>Stay anonymous.</span></h1>
+        <p>Ask the questions you’ve been sitting on. Get a fresh alias in every thread.</p>
+      </div>
+    </div>
+
+    {% if ask_form %}
+      <details class="composer">
+        <summary class="composer-trigger">
+          <span class="composer-icon" aria-hidden="true">+</span>
+          <span class="composer-prompt">What’s on your mind?</span>
+          <span class="composer-action">Ask <span aria-hidden="true">↗</span></span>
+        </summary>
+        <form class="form composer-form" method="post" action="{% url 'ask' %}">
+          {% csrf_token %}
+          {% include "forum/ask_fields.html" with form=ask_form %}
+        </form>
+      </details>
+    {% else %}
+      <a class="composer composer-trigger" href="{% url 'ask' %}">
+        <span class="composer-icon" aria-hidden="true">+</span>
+        <span class="composer-prompt">What’s on your mind?</span>
+        <span class="composer-action">Ask <span aria-hidden="true">↗</span></span>
+      </a>
+    {% endif %}
+
+    <div class="feed-controls">
+      <form class="form search" method="get" action="{% url 'explore' %}" role="search">
+        {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
+        {% if sort != "active" %}<input type="hidden" name="sort" value="{{ sort }}">{% endif %}
+        <label class="sr-only" for="question-search">Search questions</label>
+        <div class="search-field">
+          <span class="search-icon" aria-hidden="true"></span>
+          <input id="question-search" name="q" value="{{ query }}" type="search" maxlength="120" placeholder="Search questions">
+        </div>
+        <button class="button secondary" type="submit">Search</button>
+      </form>
+      <nav class="chips" aria-label="Filter by topic">
+        <a href="{% url 'explore' %}{% querystring topic=None page=None %}" {% if not topic %}aria-current="page"{% endif %}>All topics</a>
+        {% for key, label in topics %}
+          <a href="{% url 'explore' %}{% querystring topic=key page=None %}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
+    </div>
+
+    <div class="feed-heading">
+      <h2>Questions</h2>
+      <nav class="sort-tabs" aria-label="Sort questions">
+        <a href="{% querystring sort='active' page=None %}" {% if sort == "active" %}aria-current="page"{% endif %}>Active</a>
+        <a href="{% querystring sort='new' page=None %}" {% if sort == "new" %}aria-current="page"{% endif %}>Newest</a>
+        <a href="{% querystring sort='unanswered' page=None %}" {% if sort == "unanswered" %}aria-current="page"{% endif %}>Unanswered</a>
+      </nav>
+    </div>
     {% if query or topic or sort != "active" %}
       <div class="filter-summary">
         <p>{{ threads.paginator.count }} question{{ threads.paginator.count|pluralize }}{% if query %} matching “{{ query }}”{% endif %}</p>
@@ -28,27 +65,28 @@
       </div>
     {% endif %}
     {% if threads %}
-      {% include "forum/cards.html" %}
+      {% include "forum/cards.html" with heading="h3" %}
     {% else %}
       <div class="panel empty-state">
         {% if topic or query or sort != "active" %}
-          <h2>No matching questions</h2>
+          <h3>No matching questions</h3>
           <p>Try a different search or choose another topic.</p>
         {% else %}
-          <h2>Start the conversation</h2>
-          <p>Have something on your mind? Ask the first question.</p>
-          <a class="button" href="{% url 'ask' %}">Post your first question</a>
+          <h3>The feed is quiet</h3>
+          <p>The first question starts the conversation.</p>
         {% endif %}
       </div>
     {% endif %}
   </section>
   <aside class="rail" aria-label="More discussions">
     {% if unanswered %}
-      <section class="panel">
-        <h2>Needs an answer</h2>
-        {% for item in unanswered %}
-          <p><a href="{% url 'thread' item.id %}">{{ item.title }}</a></p>
-        {% endfor %}
+      <section class="panel rail-panel">
+        <div class="rail-heading"><span class="rail-icon answer-icon" aria-hidden="true">↳</span><h2>Needs a reply</h2></div>
+        <div class="rail-links">
+          {% for item in unanswered %}
+            <a href="{% url 'thread' item.id %}">{{ item.title }} <span aria-hidden="true">↗</span></a>
+          {% endfor %}
+        </div>
       </section>
     {% endif %}
     {% include "reports/side_panel.html" %}

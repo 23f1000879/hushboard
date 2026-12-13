@@ -1,12 +1,16 @@
 {% with current=request.resolver_match.url_name %}
 <nav class="main-nav" aria-label="Main">
-  <a href="{% url 'explore' %}" {% if current == "explore" %}aria-current="page"{% elif current == "thread" and not thread.is_report %}aria-current="location"{% endif %}>Explore</a>
-  <a href="{% url 'reports' %}" {% if current == "reports" %}aria-current="page"{% elif current == "share_report" or current == "edit_report" or current == "report_activity" or thread.is_report %}aria-current="location"{% endif %}>
-    <span class="desktop-label">Bribery reports</span><span class="mobile-label">Reports</span>
+  <a href="{% url 'explore' %}" {% if current == "explore" %}aria-current="page"{% elif current == "thread" and not thread.is_report %}aria-current="location"{% endif %}>
+    <span class="nav-icon" aria-hidden="true">⌂</span><span>Explore</span>
   </a>
-  <a href="{% url 'saved' %}" {% if current == "saved" %}aria-current="page"{% endif %}>Saved</a>
+  <a href="{% url 'reports' %}" {% if current == "reports" %}aria-current="page"{% elif current == "share_report" or current == "edit_report" or current == "report_activity" or thread.is_report %}aria-current="location"{% endif %}>
+    <span class="nav-icon" aria-hidden="true">⚑</span><span class="desktop-label">Bribery reports</span><span class="mobile-label">Reports</span>
+  </a>
+  <a href="{% url 'saved' %}" {% if current == "saved" %}aria-current="page"{% endif %}>
+    <span class="nav-icon" aria-hidden="true">◇</span><span>Saved</span>
+  </a>
   <a class="button nav-ask" href="{% url 'ask' %}" {% if current == "ask" %}aria-current="page"{% endif %}>
-    <span class="desktop-label">Ask a question</span><span class="mobile-label">Ask</span>
+    <span class="nav-icon plus-icon" aria-hidden="true">+</span><span class="desktop-label">Ask a question</span><span class="mobile-label">Ask</span>
   </a>
 </nav>
 {% endwith %}

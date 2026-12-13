@@ -4,6 +4,7 @@ from django.contrib.postgres.search import SearchVector
 from django.core.paginator import Paginator
 from django.db import connection, transaction
 from django.db.models import Count, F, FilteredRelation, Q
+from django.db.models.functions import Substr
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
@@ -17,8 +18,9 @@ from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 def listing():
     return Thread.objects.filter(visible=True).annotate(
         author_alias=FilteredRelation("aliases", condition=Q(aliases__user_id=F("author_id"))),
+        excerpt=Substr("body", 1, 171),
         reply_count=Count("aliases__replies", filter=Q(aliases__replies__visible=True), distinct=True),
-    ).values("id", "topic", "title", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
+    ).values("id", "topic", "title", "excerpt", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
 
 
 @require_GET
@@ -40,6 +42,7 @@ def explore(request):
     page = Paginator(threads.order_by(field, "-pk"), 20).get_page(request.GET.get("page"))
     return render(request, "explore.html", {
         "threads": page, "topic": topic, "sort": sort, "query": query, "topics": Topic.choices,
+        "ask_form": ThreadForm(initial={"topic": topic}) if request.user.is_authenticated else None,
         "unanswered": listing().filter(is_report=False, reply_count=0).order_by("-created_at")[:3],
         "recent_reports": listing().filter(is_report=True).order_by("-created_at")[:2],
     })

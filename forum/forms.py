@@ -5,7 +5,7 @@ from .models import ContentFlag, Thread, Topic
 
 class ThreadForm(forms.ModelForm):
     topic = forms.ChoiceField(choices=Topic.choices)
-    body = forms.CharField(max_length=6000, widget=forms.Textarea(attrs={"rows": 7}))
+    body = forms.CharField(label="Details", max_length=6000, widget=forms.Textarea(attrs={"rows": 4}))
 
     class Meta:
         model = Thread

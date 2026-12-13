@@ -1,12 +1,15 @@
-<section class="panel report-panel">
-  <h2>Bribery reports</h2>
-  {% for item in recent_reports %}
-    <p><a href="{% url 'thread' item.id %}">{{ item.title }}</a></p>
-  {% empty %}
-    <p class="metadata">Share a firsthand experience about being asked to pay a bribe.</p>
-  {% endfor %}
-  <div class="actions">
+<section class="panel rail-panel report-panel">
+  <div class="rail-heading"><span class="rail-icon report-icon" aria-hidden="true">⚑</span><h2>Bribery reports</h2></div>
+  <p>Asked for a bribe? Share what happened. Staff review submissions before they appear.</p>
+  {% if recent_reports %}
+    <div class="rail-links">
+      {% for item in recent_reports %}
+        <a href="{% url 'thread' item.id %}">{{ item.title }} <span aria-hidden="true">↗</span></a>
+      {% endfor %}
+    </div>
+  {% endif %}
+  <div class="report-actions">
+    <a class="button secondary" href="{% url 'share_report' %}">Share an experience <span aria-hidden="true">↗</span></a>
     <a href="{% url 'reports' %}">View reports</a>
-    <a class="button secondary" href="{% url 'share_report' %}">Share an experience</a>
   </div>
 </section>

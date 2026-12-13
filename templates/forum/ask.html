@@ -5,8 +5,7 @@
   <h1>Ask a question</h1>
   <form class="panel form" method="post">
     {% csrf_token %}
-    {{ form.as_p }}
-    <button type="submit" class="button">Post question</button>
+    {% include "forum/ask_fields.html" %}
   </form>
 </section>
 {% endblock %}

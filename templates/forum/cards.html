@@ -1,11 +1,19 @@
 {% load alias_display %}
 <div class="stack">
   {% for item in threads %}
-    <article class="panel card">
+    <article class="panel card" data-topic="{{ item.topic }}">
       <span class="symbol card-symbol" aria-hidden="true">{{ item.author_alias__name|alias_symbol }}</span>
-      <p class="metadata topic">{% if item.is_report %}{{ item.service }}{% if item.region %} · {{ item.region }}{% endif %}{% else %}{{ item.topic }}{% endif %}</p>
-      <h2><a href="{% url 'thread' item.id %}">{{ item.title }}</a></h2>
-      <p class="metadata"><span class="alias">{{ item.author_alias__name }}</span> · {{ item.reply_count }} repl{{ item.reply_count|pluralize:"y,ies" }}</p>
+      <p class="card-meta">
+        <span class="card-topic">{% if item.is_report %}{{ item.service }}{% if item.region %} · {{ item.region }}{% endif %}{% else %}{{ item.topic }}{% endif %}</span>
+        <span class="alias">{{ item.author_alias__name }}</span>
+      </p>
+      {% if heading == "h3" %}
+        <h3><a href="{% url 'thread' item.id %}">{{ item.title }}</a></h3>
+      {% else %}
+        <h2><a href="{% url 'thread' item.id %}">{{ item.title }}</a></h2>
+      {% endif %}
+      <p class="card-excerpt">{{ item.excerpt|truncatechars:170 }}</p>
+      <p class="card-footer"><span class="reply-icon" aria-hidden="true"></span> {{ item.reply_count }} repl{{ item.reply_count|pluralize:"y,ies" }}</p>
     </article>
   {% empty %}
     <p class="panel metadata">{{ empty }}</p>

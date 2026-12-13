@@ -20,7 +20,8 @@
       {% endif %}
     </nav>
   </header>
-  <main class="layout" id="main">
+  <a class="sr-only focus:not-sr-only" href="#main">Skip to content</a>
+  <main class="layout" id="main" tabindex="-1">
     {% if messages %}
       <div class="stack" aria-live="polite">
         {% for message in messages %}<p class="panel">{{ message }}</p>{% endfor %}

@@ -4,9 +4,11 @@ A mobile-friendly discussion board with private sign-in and conversation-specifi
 
 ## Local setup
 
-Use Python 3.12 or newer. In PowerShell:
+Use Python 3.12 or newer and Node.js with npm. In PowerShell:
 
 ```powershell
+npm.cmd ci
+npm.cmd run build:css
 python -m venv .venv
 .venv/Scripts/python -m pip install -r requirements.txt
 $env:DJANGO_DEBUG = '1'
@@ -24,4 +26,4 @@ Create a local staff account with `.venv/Scripts/python manage.py createsuperuse
 
 ## Hosting
 
-Set up HTTPS, static-file serving, backups, and a policy for access logs and retention before public deployment. The app throttles account POST requests using short-lived hashes derived from the client address. If a proxy sits in front of Django, configure per-client rate limits at the trusted proxy as well. Restrict staff access separately.
+Build the CSS with `npm run build:css` before running `collectstatic`. Set up HTTPS, static-file serving, backups, and a policy for access logs and retention before public deployment. The app throttles account POST requests using short-lived hashes derived from the client address. If a proxy sits in front of Django, configure per-client rate limits at the trusted proxy as well. Restrict staff access separately.

@@ -1,6 +1,8 @@
+{% load alias_display %}
 <div class="stack">
   {% for item in threads %}
     <article class="panel card">
+      <span class="symbol card-symbol" aria-hidden="true">{{ item.author_alias__name|alias_symbol }}</span>
       <p class="metadata topic">{% if item.is_report %}{{ item.service }}{% if item.region %} · {{ item.region }}{% endif %}{% else %}{{ item.topic }}{% endif %}</p>
       <h2><a href="{% url 'thread' item.id %}">{{ item.title }}</a></h2>
       <p class="metadata"><span class="alias">{{ item.author_alias__name }}</span> · {{ item.reply_count }} repl{{ item.reply_count|pluralize:"y,ies" }}</p>

@@ -1,6 +1,9 @@
 from django.contrib.auth import get_user_model
+from django.contrib.auth.models import Permission
 from django.test import TestCase
 from django.urls import reverse
+
+from forum.models import ContentFlag, Thread
 
 
 class StaffDashboardTests(TestCase):
@@ -23,6 +26,25 @@ class StaffDashboardTests(TestCase):
         self.assertRedirects(response, dashboard)
         page = self.client.get(dashboard)
         self.assertContains(page, "Open flags")
+        self.assertContains(page, "No flags waiting for review.")
         self.assertContains(page, "Bribery reports")
         for name in ("thread", "reply", "topic", "threadalias", "bookmark"):
             self.assertEqual(self.client.get(reverse(f"admin:forum_{name}_changelist")).status_code, 200)
+
+    def test_dashboard_queue_respects_staff_permissions(self):
+        user = get_user_model().objects.create_user("queue-moderator", is_staff=True)
+        user.user_permissions.add(Permission.objects.get(codename="view_contentflag"))
+        flagged = Thread.objects.create(title="Flagged discussion", body="Example.", author=user)
+        unflagged = Thread.objects.create(title="Unflagged discussion", body="Example.", author=user)
+        flag = ContentFlag.objects.create(thread=flagged, reporter=user, reason=ContentFlag.Reason.SPAM)
+        self.client.force_login(user)
+
+        page = self.client.get(reverse("admin:index"))
+        self.assertContains(page, "Flagged discussion")
+        self.assertContains(page, reverse("admin:forum_contentflag_change", args=[flag.pk]))
+        self.assertNotContains(page, "Recent discussions")
+        self.assertNotContains(page, unflagged.title)
+        self.assertNotContains(page, reverse("admin:auth_user_changelist"))
+
+        flags_url = reverse("admin:forum_contentflag_changelist", query={"handled_at__isnull": "True"})
+        self.assertContains(self.client.get(flags_url), "Flagged discussion")

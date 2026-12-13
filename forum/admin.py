@@ -7,7 +7,9 @@ from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 @admin.register(ContentFlag)
 class ContentFlagAdmin(admin.ModelAdmin):
-    list_display = ["id", "reason", "created_at", "handled_at"]
+    list_display = ["target_title", "reason", "status", "created_at"]
+    list_select_related = ["thread"]
+    search_fields = ["thread__title", "reply__body"]
     list_filter = ["reason", "handled_at"]
     fields = ["reason", "reporter", "thread", "reply", "target_title", "target_text", "created_at", "handled_at"]
     readonly_fields = fields
@@ -16,6 +18,10 @@ class ContentFlagAdmin(admin.ModelAdmin):
     @admin.display(description="Discussion")
     def target_title(self, obj):
         return obj.thread.title
+
+    @admin.display(description="Status", ordering="handled_at")
+    def status(self, obj):
+        return "Reviewed" if obj.handled_at else "Open"
 
     @admin.display(description="Content")
     def target_text(self, obj):

@@ -37,21 +37,46 @@ class HushboardAdminSite(AdminSite):
         return super().login(request, extra_context)
 
     def index(self, request, extra_context=None):
-        cards = []
-        configurations = [
-            ("Open flags", "forum", "contentflag", ContentFlag.objects.filter(handled_at__isnull=True),
-             "?handled_at__isnull=True"),
-            ("Bribery reports", "forum", "thread", Thread.objects.filter(is_report=True),
-             "?is_report__exact=1"),
-            ("Questions", "forum", "thread", Thread.objects.filter(is_report=False),
-             "?is_report__exact=0"),
-            ("Replies", "forum", "reply", Reply.objects.all(), ""),
-            ("Topics", "forum", "topic", Topic.objects.all(), ""),
-            ("Accounts", "auth", "user", get_user_model().objects.all(), ""),
+        open_flags = ContentFlag.objects.filter(handled_at__isnull=True)
+        sections = [
+            ("flags", "Open flags", "forum_contentflag", open_flags, "?handled_at__isnull=True"),
+            ("questions", "Questions", "forum_thread", Thread.objects.filter(is_report=False), "?is_report__exact=0"),
+            ("reports", "Bribery reports", "forum_thread", Thread.objects.filter(is_report=True), "?is_report__exact=1"),
+            ("replies", "Replies", "forum_reply", Reply.objects.all(), ""),
+            ("topics", "Topics", "forum_topic", Topic.objects.all(), ""),
+            ("accounts", "Accounts", "auth_user", get_user_model().objects.all(), ""),
         ]
-        for label, app, model, records, query in configurations:
-            permission = f"{app}.view_{model}"
-            if request.user.has_perm(permission) or request.user.has_perm(f"{app}.change_{model}"):
-                url = reverse(f"{self.name}:{app}_{model}_changelist")
-                cards.append({"label": label, "count": records.count(), "url": url + query})
-        return super().index(request, {**(extra_context or {}), "dashboard_cards": cards})
+        apps = self.get_app_list(request)
+        tools = [model for app in apps for model in app["models"]]
+        permitted_urls = {model["admin_url"] for model in tools if model["admin_url"]}
+        destinations = {}
+        overview = []
+        for key, label, model, records, query in sections:
+            url = reverse(f"{self.name}:{model}_changelist")
+            if url not in permitted_urls:
+                continue
+            link = {"label": label, "url": url + query, "icon": key}
+            destinations[key] = link
+            if key not in {"flags", "replies"}:
+                overview.append({**link, "count": records.count()})
+
+        primary_urls = {link["url"].partition("?")[0] for link in destinations.values()}
+        extra_tools = [
+            {"label": "Earlier submissions" if model["object_name"] == "Submission" else model["name"],
+             "url": model["admin_url"] or model["add_url"]}
+            for model in tools if model["admin_url"] not in primary_urls and (model["admin_url"] or model["add_url"])
+        ]
+        context = {
+            "staff_nav": destinations.values(),
+            "overview": overview,
+            "extra_tools": extra_tools,
+            "flags_url": destinations.get("flags", {}).get("url"),
+            "discussions_url": reverse(f"{self.name}:forum_thread_changelist") if "questions" in destinations else None,
+        }
+        if "flags" in destinations:
+            context["open_flag_count"] = open_flags.count()
+            context["open_flags"] = open_flags.select_related("thread").order_by("created_at", "pk")[:4]
+        if "questions" in destinations:
+            context["recent_threads"] = Thread.objects.order_by("-created_at", "-pk")[:5]
+
+        return super().index(request, {**(extra_context or {}), **context})

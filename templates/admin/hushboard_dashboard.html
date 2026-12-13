@@ -1,22 +1,126 @@
-{% extends "admin/index.html" %}
+{% extends "admin/base_site.html" %}
 {% load static %}
+{% block bodyclass %}{{ block.super }} staff-home{% endblock %}
 {% block extrastyle %}
   {{ block.super }}
   <link rel="stylesheet" href="{% static 'admin/hushboard.css' %}">
 {% endblock %}
-{% block content %}
-  <div id="content-main" class="staff-dashboard">
-    {% if dashboard_cards %}
-      <section class="staff-overview" aria-label="Community overview">
-        {% for card in dashboard_cards %}
-          <a class="staff-card" href="{{ card.url }}">
-            <span>{{ card.label }}</span>
-            <strong>{{ card.count }}</strong>
-          </a>
-        {% endfor %}
-      </section>
-    {% endif %}
-    {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block branding %}
+  <a class="staff-brand" href="{% url 'admin:index' %}">
+    <span class="staff-mark" aria-hidden="true">···</span><span>hushboard<span class="brand-dot">.</span></span>
+    <span class="staff-label">Staff</span>
+  </a>
+{% endblock %}
+
+{% block usertools %}
+  <div class="staff-controls">
+    {% if site_url %}<a href="{{ site_url }}">View site <span aria-hidden="true">↗</span></a>{% endif %}
+    {% if user.has_usable_password %}<a href="{% url 'admin:password_change' %}">Change password</a>{% endif %}
+    <form method="post" action="{% url 'admin:logout' %}">
+      {% csrf_token %}<button class="staff-signout" type="submit">Sign out</button>
+    </form>
   </div>
 {% endblock %}
-{% block sidebar %}{% endblock %}
+
+{% block content %}
+  <div id="content-main" class="staff-dashboard">
+    <nav class="staff-nav" aria-label="Staff navigation">
+      <a href="{% url 'admin:index' %}" aria-current="page"><span class="staff-icon icon-home" aria-hidden="true"></span>Overview</a>
+      {% for item in staff_nav %}
+        <a href="{{ item.url }}"><span class="staff-icon icon-{{ item.icon }}" aria-hidden="true"></span>{{ item.label }}</a>
+      {% endfor %}
+      {% if extra_tools %}
+        <details class="staff-more">
+          <summary>More tools</summary>
+          <div>
+            {% for item in extra_tools %}<a href="{{ item.url }}">{{ item.label|capfirst }}</a>{% endfor %}
+          </div>
+        </details>
+      {% endif %}
+    </nav>
+
+    <div class="staff-main">
+      <header class="dashboard-heading"><h1>Staff dashboard</h1></header>
+      {% if flags_url %}
+        <section class="staff-panel flags-panel" aria-labelledby="open-flags-heading">
+          <div class="panel-heading">
+            <div class="panel-title">
+              <span class="panel-icon staff-icon icon-flags" aria-hidden="true"></span>
+              <h2 id="open-flags-heading">Open flags</h2>
+              {% if open_flag_count %}<span class="flag-count">{{ open_flag_count }}</span>{% endif %}
+            </div>
+            <a class="staff-action" href="{{ flags_url }}">Review flags <span aria-hidden="true">→</span></a>
+          </div>
+          {% if open_flags %}
+            <ul class="dashboard-list" role="list">
+              {% for flag in open_flags %}
+                <li>
+                  <a href="{% url 'admin:forum_contentflag_change' flag.pk %}">
+                    <span class="list-copy">
+                      <strong>{{ flag.thread.title|truncatechars:88 }}</strong>
+                      <span class="list-meta">{{ flag.get_reason_display }} · {% if flag.reply_id %}Reply{% else %}Discussion{% endif %}</span>
+                    </span>
+                    <time datetime="{{ flag.created_at|date:'c' }}">{{ flag.created_at|date:'M j' }}</time>
+                    <span class="list-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel-empty"><span class="clear-dot" aria-hidden="true"></span>No flags waiting for review.</p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if overview %}
+        <section class="overview" aria-labelledby="overview-heading">
+          <h2 id="overview-heading">Community at a glance</h2>
+          <div class="staff-overview">
+            {% for card in overview %}
+              <a class="staff-card" href="{{ card.url }}">
+                <span class="card-title"><span class="staff-icon icon-{{ card.icon }}" aria-hidden="true"></span>{{ card.label }}</span>
+                <strong>{{ card.count }}</strong>
+                <span class="card-arrow" aria-hidden="true">↗</span>
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if discussions_url %}
+        <section class="staff-panel recent-panel" aria-labelledby="recent-heading">
+          <div class="panel-heading">
+            <div class="panel-title"><h2 id="recent-heading">Recent discussions</h2></div>
+            <a class="staff-text-action" href="{{ discussions_url }}">View all <span aria-hidden="true">→</span></a>
+          </div>
+          {% if recent_threads %}
+            <ul class="dashboard-list" role="list">
+              {% for thread in recent_threads %}
+                <li>
+                  <a href="{% url 'admin:forum_thread_change' thread.pk %}">
+                    <span class="list-copy">
+                      <strong>{{ thread.title|truncatechars:88 }}</strong>
+                      <span class="list-meta">{% if thread.is_report %}Bribery report{% else %}Question{% endif %}{% if not thread.visible %} · Hidden{% endif %}</span>
+                    </span>
+                    <time datetime="{{ thread.created_at|date:'c' }}">{{ thread.created_at|date:'M j' }}</time>
+                    <span class="list-arrow" aria-hidden="true">↗</span>
+                  </a>
+                </li>
+              {% endfor %}
+            </ul>
+          {% else %}
+            <p class="panel-empty">New questions and reports will appear here.</p>
+          {% endif %}
+        </section>
+      {% endif %}
+
+      {% if not staff_nav and not extra_tools %}
+        <p class="staff-panel panel-empty">Your account has no staff tools assigned.</p>
+      {% endif %}
+    </div>
+  </div>
+{% endblock %}

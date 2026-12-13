@@ -1,0 +1,19 @@
+{% load static %}
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Explore{% endblock %} · Hushboard</title>
+  <link rel="stylesheet" href="{% static 'hushboard.css' %}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{% url 'explore' %}"><span class="mark" aria-hidden="true">··</span> Hushboard</a>
+    {% block navigation %}{% endblock %}
+  </header>
+  <main class="layout" id="main">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>

@@ -4,6 +4,7 @@ import secrets
 from django.contrib.auth import get_user_model, login
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
@@ -22,6 +23,9 @@ def recovery_digest(code):
 def signup(request):
     if request.user.is_authenticated:
         return redirect("explore")
+    continue_to = request.POST.get("next", request.GET.get("next", ""))
+    if not continue_to.startswith("/") or not url_has_allowed_host_and_scheme(continue_to, allowed_hosts=set()):
+        continue_to = ""
     form = SignupForm(request.POST if request.method == "POST" else None)
     if form.is_valid():
         code = secrets.token_urlsafe(32)
@@ -37,8 +41,8 @@ def signup(request):
             form.add_error("username", "This username is unavailable.")
         else:
             login(request, user)
-            return render(request, "accounts/recovery_code.html", {"code": code})
-    return render(request, "accounts/signup.html", {"form": form})
+            return render(request, "accounts/recovery_code.html", {"code": code, "continue_to": continue_to})
+    return render(request, "accounts/signup.html", {"form": form, "continue_to": continue_to})
 
 
 @never_cache

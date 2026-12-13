@@ -6,7 +6,11 @@
   <div class="panel">
     <p>Save this code somewhere private. You'll see it once, and you'll need it if you forget your password.</p>
     <p><code class="recovery-code">{{ code }}</code></p>
-    <a class="button" href="{% url 'explore' %}">Continue to Explore</a>
+    {% if continue_to %}
+      <a class="button" href="{{ continue_to }}">Continue</a>
+    {% else %}
+      <a class="button" href="{% url 'explore' %}">Continue to Explore</a>
+    {% endif %}
   </div>
 </section>
 {% endblock %}

@@ -9,6 +9,7 @@
     {% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}
     <button class="button" type="submit">Sign in</button>
   </form>
-  <p><a href="{% url 'recover' %}">Use a recovery code</a></p>
+  <p><a href="{% url 'recover' %}">Forgot your password?</a></p>
+  <p>New to Hushboard? <a href="{% url 'signup' %}{% if next %}?next={{ next|urlencode }}{% endif %}">Create an account</a>.</p>
 </section>
 {% endblock %}

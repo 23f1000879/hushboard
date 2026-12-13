@@ -8,11 +8,12 @@
   <link rel="stylesheet" href="{% static 'hushboard.css' %}">
 </head>
 <body>
+  <a class="sr-only focus:not-sr-only" href="#main">Skip to content</a>
   <header class="topbar">
     <a class="brand" href="{% url 'explore' %}"><span class="mark" aria-hidden="true">··</span> Hushboard</a>
+    {% include "navigation.html" %}
     <nav class="actions" aria-label="Account">
       {% if user.is_authenticated %}
-        <a href="{% url 'saved' %}">Saved</a>
         <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="button secondary">Sign out</button></form>
       {% else %}
         <a href="{% url 'login' %}">Sign in</a>
@@ -20,7 +21,6 @@
       {% endif %}
     </nav>
   </header>
-  <a class="sr-only focus:not-sr-only" href="#main">Skip to content</a>
   <main class="layout" id="main" tabindex="-1">
     {% if messages %}
       <div class="stack" aria-live="polite">
@@ -29,15 +29,5 @@
     {% endif %}
     {% block content %}{% endblock %}
   </main>
-  <nav class="mobile-nav" aria-label="Main">
-    <a href="{% url 'explore' %}">Explore</a>
-    <a class="button" href="{% url 'ask' %}">Ask</a>
-    <a href="{% url 'saved' %}">Saved</a>
-    {% if user.is_authenticated %}
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="link-button">Sign out</button></form>
-    {% else %}
-      <a href="{% url 'login' %}">Sign in</a>
-    {% endif %}
-  </nav>
 </body>
 </html>

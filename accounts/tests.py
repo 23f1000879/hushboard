@@ -65,3 +65,16 @@ class AccountTests(TestCase):
         self.assertEqual(users.count(), 1)
         response = self.client.post(reverse("login"), {"username": "eCHO", "password": password})
         self.assertRedirects(response, reverse("explore"))
+
+    def test_signup_continues_to_requested_page_after_recovery_code(self):
+        signup = reverse("signup")
+        ask = reverse("ask")
+        response = self.client.get(signup, {"next": "//example.com/ask/"})
+        self.assertNotContains(response, 'name="next"')
+        response = self.client.get(signup, {"next": ask})
+        self.assertContains(response, f'name="next" value="{ask}"')
+        password = "violet-dusk:walks-into-47"
+        response = self.client.post(signup, {
+            "username": "continuing", "password": password, "confirm_password": password, "next": ask,
+        })
+        self.assertContains(response, f'href="{ask}">Continue</a>')

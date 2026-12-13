@@ -39,10 +39,8 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.12; margin-top: 0; }
 .errorlist { margin: 0 0 .45rem; color: #ffc2cf; }
 .recovery-code { overflow-wrap: anywhere; color: var(--accent); }
 
-.feed-layout { display: grid; grid-template-columns: minmax(7rem, 1fr) minmax(0, 4fr) minmax(12rem, 1.55fr); gap: clamp(1rem, 2.5vw, 2rem); align-items: start; }
+.feed-layout { display: grid; grid-template-columns: minmax(0, 1fr) minmax(14rem, 19rem); gap: clamp(1rem, 2.5vw, 2rem); align-items: start; }
 .feed, .stack, .rail { @apply grid min-w-0 gap-4; }
-.heading { display: flex; align-items: center; justify-content: space-between; gap: .85rem; flex-wrap: wrap; }
-.heading h1, .discussion h1, .stack h2 { margin: 0; }
 .chips { @apply flex flex-wrap; gap: .35rem; }
 .chips a { text-decoration: none; color: var(--muted); border: 1px solid var(--line); padding: .35rem .6rem; border-radius: .5rem; }
 .chips [aria-current="page"] { background: var(--accent); color: #191326; font-weight: 700; }
@@ -59,36 +57,50 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.12; margin-top: 0; }
 .discussion { max-width: 46rem; margin-inline: auto; }
 .discussion > p, .prose p:last-child { margin: 0; }
 .prose, .card { overflow-wrap: anywhere; }
-.mobile-nav { display: none; }
-
-@media (max-width: 55rem) {
-  .feed-layout { grid-template-columns: minmax(0, 1fr) minmax(12rem, .5fr); }
-  .topics { grid-column: 1 / -1; }
-}
-
-@media (max-width: 42rem) {
-  .feed-layout { grid-template-columns: minmax(0, 1fr); }
-  .layout { padding-bottom: 6rem; }
-  .mobile-nav { display: flex; position: fixed; z-index: 2; bottom: 0; left: 0; right: 0; align-items: center; justify-content: space-around; border-top: 1px solid var(--line); background: var(--surface); padding: .5rem .65rem calc(.5rem + env(safe-area-inset-bottom)); }
-  .mobile-nav a { text-decoration: none; }
-  .topbar .actions { gap: .5rem; }
-}
-.link-button { color: var(--accent); background: none; border: 0; font: inherit; cursor: pointer; }
-
 .card { display: grid; grid-template-columns: 2.85rem minmax(0, 1fr); column-gap: .8rem; align-items: start; }
 .card-symbol { grid-row: 1 / span 3; display: grid; place-items: center; width: 2.85rem; height: 2.85rem; background: #22212a; font-size: 1.3rem; }
 .card p, .card h2 { grid-column: 2; }
 .rail h2 { font-size: 1.2rem; line-height: 1.25; }
 
-@media (min-width: 55.01rem) {
-  .topics .chips { display: grid; }
-}
-
 @media (max-width: 42rem) {
   .topbar { column-gap: .55rem; }
   .topbar .actions { font-size: .85rem; }
   .topbar .button { padding-inline: .55rem; }
-  .heading .ask-primary { display: none; }
   .card { grid-template-columns: 2.1rem minmax(0, 1fr); }
   .card-symbol { width: 2.1rem; height: 2.1rem; font-size: 1rem; }
+}
+
+.main-nav { display: flex; align-items: center; flex-wrap: wrap; gap: .25rem; }
+.main-nav a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .45rem .65rem; border-radius: .55rem; line-height: 1.2; text-align: center; text-decoration: none; }
+.main-nav a:not(.button) { color: var(--muted); }
+.main-nav a:not(.button):is(:hover, [aria-current]) { color: var(--accent); background: #262239; }
+.main-nav .nav-ask { margin-inline-start: .35rem; }
+.mobile-label { display: none; }
+.chips a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.sort-tabs { padding-bottom: .75rem; border-bottom: 1px solid var(--line); }
+.sort-tabs a:not([aria-current]) { border-color: transparent; }
+.filter-summary { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; color: var(--muted); }
+.filter-summary p { margin: 0; overflow-wrap: anywhere; }
+.empty-state h2 { font-size: 1.3rem; }
+.form [aria-invalid="true"] { border-color: #ffc2cf; }
+.form > div .helptext { margin-top: .25rem; }
+
+@media (max-width: 48rem) {
+  .feed-layout { grid-template-columns: minmax(0, 1fr); }
+  .layout { padding-bottom: calc(6rem + env(safe-area-inset-bottom)); }
+  .main-nav {
+    position: fixed;
+    z-index: 2;
+    inset: auto 0 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: .3rem;
+    padding: .5rem .65rem calc(.5rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+  }
+  .main-nav a { padding-inline: .15rem; font-size: .9rem; }
+  .main-nav .nav-ask { margin: 0; }
+  .desktop-label { display: none; }
+  .mobile-label { display: inline; }
 }

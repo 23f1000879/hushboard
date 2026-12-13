@@ -1,2 +1,4 @@
 Django>=5.2,<5.3
 psycopg[binary]>=3.2,<4
+python-socketio>=5.12,<6
+uvicorn[standard]>=0.32,<1

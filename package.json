@@ -3,10 +3,13 @@
   "private": true,
   "scripts": {
     "build:css": "tailwindcss -i ./styles/hushboard.css -o ./static/hushboard.css --minify",
-    "watch:css": "tailwindcss -i ./styles/hushboard.css -o ./static/hushboard.css --watch"
+    "watch:css": "tailwindcss -i ./styles/hushboard.css -o ./static/hushboard.css --watch",
+    "build": "npm run build:css && npm run build:socket",
+    "build:socket": "node -e \"const fs = require('node:fs'); fs.copyFileSync('node_modules/socket.io-client/dist/socket.io.min.js', 'static/socket.io-client.js'); fs.copyFileSync('node_modules/socket.io-client/dist/socket.io.min.js.map', 'static/socket.io.min.js.map')\""
   },
   "devDependencies": {
     "@tailwindcss/cli": "4.3.5",
+    "socket.io-client": "4.8.4",
     "tailwindcss": "4.3.5"
   }
 }

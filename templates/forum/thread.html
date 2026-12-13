@@ -37,6 +37,9 @@
             {% if thread.is_report and user.id == thread.author_id %}
               <a href="{% url 'edit_report' thread.id %}">Edit report</a>
             {% endif %}
+            {% if author_alias.user_id != user.id %}
+              <a href="{% url 'messages_start' thread.id author_alias.id %}">Message {{ author_alias.name }}</a>
+            {% endif %}
             <a href="{% url 'flag_thread' thread.id %}">Flag discussion</a>
           </div>
         </details>
@@ -68,13 +71,20 @@
               {% endif %}
               <div class="prose thread-copy">{{ item.body|linebreaks }}</div>
               {% if user.is_authenticated %}
-                <a class="reply-to-comment" href="{% url 'respond' thread.id item.id %}?page={{ replies.number }}#reply-form">Reply</a>
+                <div class="comment-actions">
+                  <a class="reply-to-comment" href="{% url 'respond' thread.id item.id %}?page={{ replies.number }}#reply-form">Reply</a>
+                  {% if item.alias.user_id != user.id %}
+                    <a class="reply-to-comment" href="{% url 'messages_start' thread.id item.alias.id %}">Message</a>
+                  {% endif %}
+                </div>
               {% endif %}
             </div>
             {% if user.is_authenticated %}
               <details class="thread-menu reply-menu">
                 <summary class="thread-utility" aria-label="More reply actions"><span class="thread-ellipsis" aria-hidden="true">···</span></summary>
-                <div class="thread-menu-links"><a href="{% url 'flag_reply' thread.id item.id %}">Flag reply</a></div>
+                <div class="thread-menu-links">
+                  <a href="{% url 'flag_reply' thread.id item.id %}">Flag reply</a>
+                </div>
               </details>
             {% endif %}
           </li>

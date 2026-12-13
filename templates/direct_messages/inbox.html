@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Messages{% endblock %}
+{% block content %}
+<div class="dm-app{% if chat %} has-chat{% endif %}" data-dm-app>
+  <aside class="panel dm-inbox" aria-label="Conversations" data-dm-inbox>
+    <h1>Messages</h1>
+    {% if chats %}
+      <ul class="dm-chats" role="list">
+        {% for item in chats %}
+          <li>
+            <a href="{% url 'messages_conversation' item.chat.pk %}{% if inbox_page.number > 1 %}?inbox_page={{ inbox_page.number }}{% endif %}"{% if chat.pk == item.chat.pk %} aria-current="page"{% endif %}>
+              <span class="symbol thread-avatar" aria-hidden="true">{{ item.peer.symbol }}</span>
+              <span class="dm-chat-label">
+                <strong>{{ item.peer.name }}</strong>
+                <small>{% if item.chat.status == "pending" %}{% if item.incoming %}New chat request{% else %}Request sent{% endif %}{% elif item.chat.status == "closed" %}Chat ended{% else %}{{ item.chat.latest_body|default:"Chat accepted"|truncatechars:48 }}{% endif %}</small>
+              </span>
+            </a>
+          </li>
+        {% endfor %}
+      </ul>
+      {% if inbox_page.has_other_pages %}
+        <nav class="actions dm-pager" aria-label="Inbox pages">
+          {% if inbox_page.has_previous %}<a href="{% querystring inbox_page=inbox_page.previous_page_number %}">Previous</a>{% endif %}
+          {% if inbox_page.has_next %}<a href="{% querystring inbox_page=inbox_page.next_page_number %}">Next</a>{% endif %}
+        </nav>
+      {% endif %}
+    {% else %}
+      <p class="metadata">Your chat requests and conversations will appear here.</p>
+    {% endif %}
+  </aside>
+
+  <section class="panel dm-conversation" aria-labelledby="dm-heading">
+    {% if chat %}
+      <header class="dm-header">
+        <a class="dm-back" href="{% url 'messages_inbox' %}"><span aria-hidden="true">←</span> All chats</a>
+        <div class="dm-identity">
+          <span class="symbol thread-avatar" aria-hidden="true">{{ peer.symbol }}</span>
+          <div>
+            <h2 id="dm-heading">{{ peer.name }}</h2>
+            {% if chat.first.thread.visible %}<a href="{% url 'thread' chat.first.thread_id %}">{{ chat.first.thread.title|truncatechars:72 }}</a>{% else %}<span class="metadata">Discussion unavailable</span>{% endif %}
+          </div>
+        </div>
+        <span class="dm-live" data-dm-live hidden></span>
+      </header>
+
+      <div class="dm-stream" data-dm-stream data-latest="{% if history.number == 1 %}true{% else %}false{% endif %}">
+        {% if history.has_next %}
+          <a class="dm-history-link" href="{{ chat_url }}{% querystring page=history.next_page_number %}">Older messages</a>
+        {% endif %}
+        {% if history %}
+          <ol class="dm-bubbles" aria-label="Messages" role="list">
+            {% for item in history reversed %}
+              <li class="dm-message{% if item.author_id == viewer.pk %} own{% endif %}">
+                <div class="dm-bubble">
+                  <span class="sr-only">{% if item.author_id == viewer.pk %}You{% else %}{{ peer.name }}{% endif %}</span>
+                  <p>{{ item.body|linebreaksbr }}</p>
+                  <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:"M j, H:i" }}</time>
+                </div>
+              </li>
+            {% endfor %}
+          </ol>
+        {% elif chat.status == "accepted" %}
+          <p class="dm-notice">Send the first message as {{ viewer.name }}.</p>
+        {% endif %}
+        {% if history.has_previous %}
+          <a class="dm-history-link" href="{{ chat_url }}{% querystring page=history.previous_page_number %}">Newer messages</a>
+        {% endif %}
+      </div>
+
+      <div class="dm-controls" data-dm-controls data-state="{{ chat.status }}">
+        {% if chat.status == "accepted" %}
+          <form class="form dm-send" data-dm-send method="post" action="{% url 'messages_send' chat.pk %}">
+            {% csrf_token %}
+            {{ form.non_field_errors }}
+            {{ form.client_id }}
+            {{ form.client_id.errors }}
+            <div>
+              <label class="sr-only" for="{{ form.body.id_for_label }}">Message</label>
+              {{ form.body }}
+              {{ form.body.errors }}
+            </div>
+            <button type="submit" class="button">Send</button>
+            <p class="metadata dm-send-error" data-dm-error role="status"></p>
+          </form>
+          <details class="dm-options">
+            <summary>Chat options</summary>
+            <form method="post" action="{% url 'messages_respond' chat.pk %}">
+              {% csrf_token %}<button type="submit" class="button secondary" name="action" value="close">End chat</button>
+            </form>
+          </details>
+        {% elif chat.status == "pending" %}
+          {% if incoming %}<p><strong>{{ peer.name }} wants to chat.</strong> Accept to start messaging as {{ viewer.name }}.</p>
+          {% else %}<p>Waiting for <strong>{{ peer.name }}</strong> to accept your request.</p>{% endif %}
+          <form class="actions" method="post" action="{% url 'messages_respond' chat.pk %}">
+            {% csrf_token %}
+            {% if incoming %}<button type="submit" class="button" name="action" value="accept">Accept</button>{% endif %}
+            <button type="submit" class="button secondary" name="action" value="close">{% if incoming %}Decline{% else %}Cancel request{% endif %}</button>
+          </form>
+        {% else %}
+          <p>This chat has ended.</p>
+        {% endif %}
+      </div>
+    {% else %}
+      <div class="dm-empty">
+        <span class="symbol dm-empty-icon" aria-hidden="true">···</span>
+        <h2 id="dm-heading">Start a conversation</h2>
+        <p>Open a discussion and choose <strong>Message</strong> next to someone’s comment or in the post’s menu.</p>
+        <a class="button secondary" href="{% url 'explore' %}">Explore discussions</a>
+        <span class="sr-only" data-dm-live hidden></span>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{{ socket_token|json_script:"dm-socket-token" }}
+<script src="{% static 'socket.io-client.js' %}" defer></script>
+<script src="{% static 'hushboard-messages.js' %}" defer></script>
+{% endblock %}

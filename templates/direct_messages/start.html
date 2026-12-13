@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Chat request{% endblock %}
+{% block content %}
+<section class="narrow stack">
+  <a class="thread-back" href="{% url 'thread' peer.thread_id %}"><span aria-hidden="true">←</span> Back to discussion</a>
+  <h1>Message {{ peer.name }}</h1>
+  <form method="post" class="panel form">
+    {% csrf_token %}
+    <p>You’ll use your aliases from this discussion. {{ peer.name }} needs to accept before you can send messages.</p>
+    <div class="actions"><button type="submit" class="button">Send chat request</button></div>
+  </form>
+</section>
+{% endblock %}

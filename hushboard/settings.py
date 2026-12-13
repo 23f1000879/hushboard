@@ -22,6 +22,7 @@ INSTALLED_APPS = [
     "accounts",
     "forum",
     "reports",
+    "direct_messages",
 ]
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",

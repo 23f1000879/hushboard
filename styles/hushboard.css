@@ -293,3 +293,56 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); letter-spacing: -.05em; line-height: 
   .activity-dashboard { gap: 1.1rem; }
   .activity-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .45rem; }
 }
+
+.comment-actions { display: flex; flex-wrap: wrap; gap: .6rem; }
+.dm-app { display: grid; grid-template-columns: minmax(13rem, 16rem) minmax(0, 1fr); gap: .85rem; min-width: 0; }
+.dm-inbox, .dm-conversation { min-width: 0; }
+.dm-inbox { align-self: start; padding: .85rem; }
+.dm-inbox h1 { margin: 0 0 .7rem; font-size: 1.5rem; }
+.dm-chats { list-style: none; padding: 0; margin: 0; display: grid; gap: .23rem; }
+.dm-chats a { display: flex; align-items: center; gap: .54rem; min-height: 3.25rem; padding: .42rem; border: 1px solid transparent; border-radius: .62rem; color: var(--ink); text-decoration: none; }
+.dm-chats a:hover, .dm-chats [aria-current] { background: var(--accent-wash); border-color: var(--line); }
+.dm-chat-label { min-width: 0; display: grid; gap: .06rem; }
+.dm-chat-label strong { font-size: .85rem; }
+.dm-chat-label small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+.dm-pager { margin-top: .6rem; font-size: .8rem; }
+.dm-conversation { display: flex; flex-direction: column; min-height: min(42rem, calc(100dvh - 7rem)); padding: 0; }
+.dm-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .55rem; padding: .8rem 1rem; border-bottom: 1px solid var(--line); }
+.dm-header h2, .dm-empty h2 { margin: 0; font-size: 1.13rem; letter-spacing: -.025em; overflow-wrap: anywhere; }
+.dm-identity { display: flex; gap: .55rem; align-items: center; min-width: 0; }
+.dm-identity a { font-size: .8rem; overflow-wrap: anywhere; }
+.dm-live { color: var(--muted); font-size: .76rem; }
+.dm-back { display: none; }
+.dm-stream { flex: 1; min-height: 12rem; max-height: clamp(15rem, calc(100dvh - 19rem), 35rem); overflow: auto; padding: .95rem; }
+.dm-empty { display: grid; place-items: center; align-content: center; flex: 1; padding: 2rem 1rem; text-align: center; }
+.dm-empty p { max-width: 36ch; margin: .55rem 0 1rem; color: var(--muted); }
+.dm-empty-icon { margin-bottom: .65rem; font-size: 1.5rem; }
+.dm-notice { margin: .5rem 0; color: var(--muted); font-size: .9rem; text-align: center; }
+.dm-history-link { display: block; margin: .2rem 0 .7rem; font-size: .83rem; text-align: center; }
+.dm-bubbles { list-style: none; display: grid; gap: .56rem; margin: 0; padding: 0; }
+.dm-message { display: flex; min-width: 0; }
+.dm-message.own { justify-content: flex-end; }
+.dm-bubble { max-width: min(88%, 34rem); padding: .5rem .7rem; border: 1px solid var(--line); border-radius: .8rem; background: var(--surface-raised); overflow-wrap: anywhere; }
+.dm-message.own .dm-bubble { border-color: #594573; background: var(--accent-wash); }
+.dm-bubble p { margin: 0; }
+.dm-bubble time { display: block; margin-top: .12rem; color: var(--muted); font-size: .72rem; }
+.dm-controls { padding: .75rem .95rem; border-top: 1px solid var(--line); }
+.dm-controls > p { margin: 0 0 .45rem; }
+.dm-controls > p:last-child { margin: 0; }
+.dm-send { grid-template-columns: minmax(0, 1fr) auto; align-items: start; gap: .45rem; }
+.dm-send textarea { display: block; min-height: 2.75rem; resize: vertical; }
+.dm-send button:disabled { opacity: .65; cursor: wait; }
+.dm-send .dm-send-error { grid-column: 1 / -1; color: #ffc2cf; }
+.dm-send .dm-send-error:empty { display: none; }
+.dm-options { margin-top: .4rem; color: var(--muted); font-size: .82rem; }
+.dm-options summary { display: list-item; width: fit-content; cursor: pointer; }
+.dm-options form { margin-top: .35rem; }
+
+@media (max-width: 52rem) {
+  .main-nav a.desktop-topics { display: none; }
+  .dm-app { grid-template-columns: minmax(0, 1fr); }
+  .dm-app.has-chat .dm-inbox { display: none; }
+  .dm-app:not(.has-chat) .dm-inbox:has(.dm-chats) + .dm-conversation { display: none; }
+  .dm-back { display: inline-block; width: 100%; font-size: .82rem; }
+  .dm-conversation { min-height: min(38rem, calc(100dvh - 10rem)); }
+}

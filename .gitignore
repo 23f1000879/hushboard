@@ -6,3 +6,5 @@ __pycache__/
 staticfiles/
 node_modules/
 static/hushboard.css
+static/socket.io-client.js
+static/socket.io.min.js.map

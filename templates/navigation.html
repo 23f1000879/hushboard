@@ -6,13 +6,16 @@
   <a href="{% url 'reports' %}" {% if current == "reports" %}aria-current="page"{% elif current == "share_report" or current == "edit_report" or current == "report_activity" or thread.is_report %}aria-current="location"{% endif %}>
     <span class="nav-icon" aria-hidden="true">⚑</span><span class="desktop-label">Bribery reports</span><span class="mobile-label">Reports</span>
   </a>
-  <a href="{% url 'topics' %}" {% if current == "topics" %}aria-current="page"{% elif current == "create_topic" %}aria-current="location"{% endif %}>
+  <a href="{% url 'topics' %}" {% if user.is_authenticated %}class="desktop-topics"{% endif %} {% if current == "topics" %}aria-current="page"{% elif current == "create_topic" %}aria-current="location"{% endif %}>
     <span class="nav-icon" aria-hidden="true">#</span><span>Topics</span>
   </a>
   <a href="{% url 'saved' %}" {% if user.is_authenticated %}class="desktop-saved"{% endif %} {% if current == "saved" %}aria-current="page"{% endif %}>
     <span class="nav-icon" aria-hidden="true">◇</span><span>Saved</span>
   </a>
   {% if user.is_authenticated %}
+    <a href="{% url 'messages_inbox' %}" {% if current == "messages_inbox" %}aria-current="page"{% elif current == "messages_conversation" or current == "messages_start" %}aria-current="location"{% endif %}>
+      <span class="nav-icon" aria-hidden="true">✉</span><span>Messages</span>
+    </a>
     <a href="{% url 'you' %}" {% if current == "you" %}aria-current="page"{% endif %}>
       <span class="nav-icon" aria-hidden="true">◉</span><span>You</span>
     </a>

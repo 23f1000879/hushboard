@@ -4,6 +4,6 @@ from django.views.generic import TemplateView
 
 urlpatterns = [
     path("account/", include("accounts.urls")),
-    path("", TemplateView.as_view(template_name="explore.html"), name="explore"),
+    path("", include("forum.urls")),
     path("staff/", admin.site.urls),
 ]

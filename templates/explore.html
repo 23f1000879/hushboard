@@ -1,7 +1,43 @@
 {% extends "base.html" %}
 {% block content %}
-  <section>
-    <h1>Explore</h1>
-    <div class="panel"><p>Questions and conversations will appear here.</p></div>
+<div class="feed-layout">
+  <aside class="topics" aria-label="Topics">
+    <p class="eyebrow">Topics</p>
+    <div class="chips">
+      <a href="{% url 'explore' %}{% querystring topic=None page=None %}" {% if not topic %}aria-current="page"{% endif %}>All</a>
+      {% for key, label in topics %}
+        <a href="{% url 'explore' %}{% querystring topic=key page=None %}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
+      {% endfor %}
+      {% block topic_links %}{% endblock %}
+    </div>
+  </aside>
+  <section class="feed">
+    <div class="heading">
+      <h1>Explore</h1>
+      <a class="button" href="{% url 'ask' %}">Ask a question</a>
+    </div>
+    <form class="form search" method="get" action="{% url 'explore' %}" role="search">
+      {% if topic %}<input type="hidden" name="topic" value="{{ topic }}">{% endif %}
+      <input name="q" value="{{ query }}" type="search" maxlength="120" aria-label="Search questions" placeholder="Search questions">
+      <button class="button secondary" type="submit">Search</button>
+    </form>
+    <nav class="chips" aria-label="Sort questions">
+      <a href="{% querystring sort='active' page=None %}" {% if sort == "active" %}aria-current="page"{% endif %}>Active</a>
+      <a href="{% querystring sort='new' page=None %}" {% if sort == "new" %}aria-current="page"{% endif %}>New</a>
+      <a href="{% querystring sort='unanswered' page=None %}" {% if sort == "unanswered" %}aria-current="page"{% endif %}>Unanswered</a>
+    </nav>
+    {% include "forum/cards.html" with empty="No questions found." %}
   </section>
+  <aside class="rail">
+    <section class="panel">
+      <h2>Needs an answer</h2>
+      {% for item in unanswered %}
+        <p><a href="{% url 'thread' item.id %}">{{ item.title }}</a></p>
+      {% empty %}
+        <p class="metadata">Unanswered questions will appear here.</p>
+      {% endfor %}
+    </section>
+    {% block side_panel %}{% endblock %}
+  </aside>
+</div>
 {% endblock %}

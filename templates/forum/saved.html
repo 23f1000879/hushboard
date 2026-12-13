@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% block title %}Saved{% endblock %}
+{% block content %}
+<section class="discussion stack">
+  <h1>Saved</h1>
+  {% include "forum/cards.html" with empty="Save a discussion to find it here later." %}
+</section>
+{% endblock %}

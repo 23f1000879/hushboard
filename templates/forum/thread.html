@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}{{ thread.title }}{% endblock %}
+{% block content %}
+<article class="discussion stack">
+  <a href="{% url 'explore' %}">← Explore</a>
+  <p class="metadata topic">{{ thread.get_topic_display }}</p>
+  <h1>{{ thread.title }}</h1>
+  <p class="metadata"><span class="symbol" aria-hidden="true">{{ author_alias.symbol }}</span> <span class="alias">{{ author_alias.name }}</span> <span class="badge">Author</span></p>
+  <div class="prose">{{ thread.body|linebreaks }}</div>
+  {% if user.is_authenticated %}
+    <form method="post" action="{% url 'bookmark' thread.id %}">
+      {% csrf_token %}
+      {% if bookmarked %}<input type="hidden" name="remove" value="1">{% endif %}
+      <button class="button secondary" type="submit">{% if bookmarked %}Remove from saved{% else %}Save discussion{% endif %}</button>
+    </form>
+  {% endif %}
+  <section class="stack" aria-labelledby="reply-heading">
+    <h2 id="reply-heading">{{ replies.paginator.count }} repl{{ replies.paginator.count|pluralize:"y,ies" }}</h2>
+    {% for item in replies %}
+      <div class="panel">
+        <p class="metadata">
+          <span class="symbol" aria-hidden="true">{{ item.alias.symbol }}</span> <span class="alias">{{ item.alias.name }}</span>
+          {% if item.alias_id == author_alias.id %}<span class="badge">Author</span>{% endif %}
+        </p>
+        <div class="prose">{{ item.body|linebreaks }}</div>
+      </div>
+    {% endfor %}
+    {% include "forum/pagination.html" with page=replies %}
+    {% if user.is_authenticated %}
+      <form class="panel form" method="post" action="{% url 'reply' thread.id %}">
+        {% csrf_token %}
+        {{ form.as_p }}
+        <button class="button" type="submit">Send reply</button>
+      </form>
+    {% else %}
+      <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in to reply</a></p>
+    {% endif %}
+  </section>
+</article>
+{% endblock %}

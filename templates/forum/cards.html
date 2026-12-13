@@ -1,0 +1,12 @@
+<div class="stack">
+  {% for item in threads %}
+    <article class="panel card">
+      <p class="metadata topic">{{ item.topic }}</p>
+      <h2><a href="{% url 'thread' item.id %}">{{ item.title }}</a></h2>
+      <p class="metadata"><span class="alias">{{ item.author_alias__name }}</span> · {{ item.reply_count }} repl{{ item.reply_count|pluralize:"y,ies" }}</p>
+    </article>
+  {% empty %}
+    <p class="panel metadata">{{ empty }}</p>
+  {% endfor %}
+</div>
+{% include "forum/pagination.html" with page=threads %}

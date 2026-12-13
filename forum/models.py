@@ -1,0 +1,73 @@
+import secrets
+import uuid
+
+from django.conf import settings
+from django.db import IntegrityError, models
+
+
+class Topic(models.TextChoices):
+    LIFE = "life", "Life"
+    WORK = "work", "Work"
+    TECH = "tech", "Tech"
+
+
+class Thread(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    topic = models.CharField(max_length=16, choices=Topic.choices, db_index=True)
+    title = models.CharField(max_length=160)
+    body = models.TextField()
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    created_at = models.DateTimeField(auto_now_add=True)
+    active_at = models.DateTimeField(auto_now=True, db_index=True)
+
+    def __str__(self):
+        return self.title
+
+
+SYMBOLS = {"Echo": "◐", "Orbit": "◇", "Slate": "▪", "Signal": "⠿", "Nova": "✦", "Cinder": "▲"}
+
+
+class ThreadAlias(models.Model):
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE, related_name="aliases")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    name = models.CharField(max_length=24)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["thread", "user"], name="one_alias_per_thread_user"),
+            models.UniqueConstraint(fields=["thread", "name"], name="unique_alias_inside_thread"),
+        ]
+
+    @property
+    def symbol(self):
+        return SYMBOLS[self.name.split()[0]]
+
+    @classmethod
+    def assign(cls, thread, user):
+        for attempt in range(5):
+            name = f"{secrets.choice(tuple(SYMBOLS))} {secrets.randbelow(100000):05}"
+            try:
+                alias, _ = cls.objects.get_or_create(thread=thread, user=user, defaults={"name": name})
+                return alias
+            except IntegrityError:
+                if not cls.objects.filter(thread=thread, name=name).exists() or attempt == 4:
+                    raise
+
+
+class Reply(models.Model):
+    alias = models.ForeignKey(ThreadAlias, on_delete=models.CASCADE, related_name="replies")
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["created_at", "pk"]
+
+
+class Bookmark(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["user", "thread"], name="one_bookmark_per_user_thread")
+        ]

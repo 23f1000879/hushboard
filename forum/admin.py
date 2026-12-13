@@ -2,7 +2,7 @@ from django.contrib import admin
 from django.db import transaction
 from django.utils import timezone
 
-from .models import ContentFlag, Reply, Thread
+from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 
 @admin.register(ContentFlag)
@@ -52,3 +52,57 @@ class ContentFlagAdmin(admin.ModelAdmin):
                 visible=True
             )
             queryset.update(handled_at=timezone.now())
+
+
+class ExistingRecordsAdmin(admin.ModelAdmin):
+    def has_add_permission(self, request):
+        return False
+
+
+@admin.register(Thread)
+class ThreadAdmin(ExistingRecordsAdmin):
+    list_display = ["title", "topic", "is_report", "visible", "author", "created_at"]
+    list_filter = ["is_report", "visible", "topic"]
+    list_select_related = ["topic", "author"]
+    search_fields = ["title", "body", "author__username"]
+    readonly_fields = ["author", "is_report", "created_at", "active_at"]
+    autocomplete_fields = ["topic"]
+
+
+@admin.register(Reply)
+class ReplyAdmin(ExistingRecordsAdmin):
+    list_display = ["id", "alias", "visible", "created_at"]
+    list_filter = ["visible", "created_at"]
+    list_select_related = ["alias", "alias__thread"]
+    search_fields = ["body", "alias__thread__title", "alias__user__username"]
+    readonly_fields = ["alias", "created_at"]
+
+
+@admin.register(Topic)
+class TopicAdmin(ExistingRecordsAdmin):
+    list_display = ["name", "slug", "created_by"]
+    list_select_related = ["created_by"]
+    search_fields = ["name", "slug"]
+    readonly_fields = ["slug", "created_by"]
+
+
+class ReadOnlyLinksAdmin(ExistingRecordsAdmin):
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(ThreadAlias)
+class ThreadAliasAdmin(ReadOnlyLinksAdmin):
+    list_display = ["name", "thread", "user"]
+    list_select_related = ["thread", "user"]
+    search_fields = ["name", "thread__title", "user__username"]
+
+
+@admin.register(Bookmark)
+class BookmarkAdmin(ReadOnlyLinksAdmin):
+    list_display = ["id", "thread", "user"]
+    list_select_related = ["thread", "user"]
+    search_fields = ["thread__title", "user__username"]

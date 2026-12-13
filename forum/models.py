@@ -50,6 +50,9 @@ class ThreadAlias(models.Model):
             models.UniqueConstraint(fields=["thread", "name"], name="unique_alias_inside_thread"),
         ]
 
+    def __str__(self):
+        return self.name
+
     @property
     def symbol(self):
         return SYMBOLS[self.name.split()[0]]

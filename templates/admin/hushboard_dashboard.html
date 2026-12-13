@@ -1,0 +1,22 @@
+{% extends "admin/index.html" %}
+{% load static %}
+{% block extrastyle %}
+  {{ block.super }}
+  <link rel="stylesheet" href="{% static 'admin/hushboard.css' %}">
+{% endblock %}
+{% block content %}
+  <div id="content-main" class="staff-dashboard">
+    {% if dashboard_cards %}
+      <section class="staff-overview" aria-label="Community overview">
+        {% for card in dashboard_cards %}
+          <a class="staff-card" href="{{ card.url }}">
+            <span>{{ card.label }}</span>
+            <strong>{{ card.count }}</strong>
+          </a>
+        {% endfor %}
+      </section>
+    {% endif %}
+    {% include "admin/app_list.html" with app_list=app_list show_changelinks=True %}
+  </div>
+{% endblock %}
+{% block sidebar %}{% endblock %}

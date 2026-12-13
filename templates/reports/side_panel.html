@@ -1,0 +1,12 @@
+<section class="panel report-panel">
+  <h2>Bribery reports</h2>
+  {% for item in recent_reports %}
+    <p><a href="{% url 'thread' item.id %}">{{ item.title }}</a></p>
+  {% empty %}
+    <p class="metadata">Share a firsthand experience about being asked to pay a bribe.</p>
+  {% endfor %}
+  <div class="actions">
+    <a href="{% url 'reports' %}">View reports</a>
+    <a class="button secondary" href="{% url 'share_report' %}">Share an experience</a>
+  </div>
+</section>

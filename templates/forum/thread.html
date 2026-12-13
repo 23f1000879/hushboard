@@ -2,12 +2,19 @@
 {% block title %}{{ thread.title }}{% endblock %}
 {% block content %}
 <article class="discussion stack">
-  <a href="{% url 'explore' %}">← Explore</a>
-  <p class="metadata topic">{{ thread.get_topic_display }}</p>
+  {% if thread.is_report %}
+    <p><a href="{% url 'reports' %}">← Bribery reports</a></p>
+  {% else %}
+    <p><a href="{% url 'explore' %}">← Explore</a></p>
+  {% endif %}
+  <p class="metadata topic">{% if thread.is_report %}{{ thread.service }}{% if thread.region %} · {{ thread.region }}{% endif %}{% else %}{{ thread.get_topic_display }}{% endif %}</p>
   <h1>{{ thread.title }}</h1>
   <p class="metadata"><span class="symbol" aria-hidden="true">{{ author_alias.symbol }}</span> <span class="alias">{{ author_alias.name }}</span> <span class="badge">Author</span></p>
   <div class="prose">{{ thread.body|linebreaks }}</div>
   {% if user.is_authenticated %}
+    {% if thread.is_report and user.id == thread.author_id %}
+      <p><a href="{% url 'edit_report' thread.id %}">Suggest an edit to your report</a></p>
+    {% endif %}
     <form method="post" action="{% url 'bookmark' thread.id %}">
       {% csrf_token %}
       {% if bookmarked %}<input type="hidden" name="remove" value="1">{% endif %}
@@ -30,7 +37,10 @@
       <form class="panel form" method="post" action="{% url 'reply' thread.id %}">
         {% csrf_token %}
         {{ form.as_p }}
-        <button class="button" type="submit">Send reply</button>
+        {% if thread.is_report %}
+          <p class="metadata">Replies are reviewed before publication. Leave out identifying details.</p>
+        {% endif %}
+        <button class="button" type="submit">{% if thread.is_report %}Send reply for review{% else %}Send reply{% endif %}</button>
       </form>
     {% else %}
       <p><a href="{% url 'login' %}?next={{ request.path|urlencode }}">Sign in to reply</a></p>

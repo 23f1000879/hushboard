@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}My submissions{% endblock %}
+{% block content %}
+<section class="discussion stack">
+  <a href="{% url 'reports' %}">← Bribery reports</a>
+  <h1>My submissions</h1>
+  {% for item in submissions %}
+    <article class="panel">
+      <h2>{{ item.title|default:"Reply" }}</h2>
+      <p class="metadata">{{ item.get_kind_display }} · {{ item.get_status_display }}</p>
+      {% if item.thread_id and item.status == "approved" %}<a href="{% url 'thread' item.thread_id %}">View discussion</a>{% endif %}
+    </article>
+  {% empty %}
+    <p class="panel">Your reports and replies awaiting review will appear here.</p>
+  {% endfor %}
+  {% include "forum/pagination.html" with page=submissions %}
+</section>
+{% endblock %}

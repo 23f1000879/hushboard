@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Share an experience{% endblock %}
+{% block content %}
+<section class="narrow stack">
+  <a href="{% url 'reports' %}">← Bribery reports</a>
+  <h1>{% if preview %}Preview your submission{% else %}Share an experience{% endif %}</h1>
+  <p>Staff review submissions before publication. Share only what happened to you and use a broad location.</p>
+  <form class="panel form" method="post">
+    {% csrf_token %}
+    {% if preview %}
+      <h2>{{ preview.title }}</h2>
+      <p class="metadata">{{ preview.service }}{% if preview.region %} · {{ preview.region }}{% endif %}</p>
+      <div class="prose">{{ preview.body|linebreaks }}</div>
+      {% for field in form %}{{ field.as_hidden }}{% endfor %}
+      <div class="actions">
+        <button class="button" name="confirm" value="1" type="submit">Send for review</button>
+        <button class="button secondary" name="confirm" value="edit" type="submit">Edit before sending</button>
+      </div>
+    {% else %}
+      {{ form.as_p }}
+      <button class="button" type="submit">Preview submission</button>
+    {% endif %}
+  </form>
+</section>
+{% endblock %}

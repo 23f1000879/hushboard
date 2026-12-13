@@ -8,7 +8,7 @@
       {% for key, label in topics %}
         <a href="{% url 'explore' %}{% querystring topic=key page=None %}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
       {% endfor %}
-      {% block topic_links %}{% endblock %}
+      <a href="{% url 'reports' %}">Reports</a>
     </div>
   </aside>
   <section class="feed">
@@ -37,7 +37,7 @@
         <p class="metadata">Unanswered questions will appear here.</p>
       {% endfor %}
     </section>
-    {% block side_panel %}{% endblock %}
+    {% include "reports/side_panel.html" %}
   </aside>
 </div>
 {% endblock %}

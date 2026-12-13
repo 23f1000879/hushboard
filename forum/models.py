@@ -13,7 +13,10 @@ class Topic(models.TextChoices):
 
 class Thread(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    topic = models.CharField(max_length=16, choices=Topic.choices, db_index=True)
+    topic = models.CharField(max_length=16, choices=Topic.choices, db_index=True, blank=True)
+    is_report = models.BooleanField(default=False, db_index=True)
+    service = models.CharField(max_length=80, blank=True)
+    region = models.CharField(max_length=80, blank=True)
     title = models.CharField(max_length=160)
     body = models.TextField()
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)

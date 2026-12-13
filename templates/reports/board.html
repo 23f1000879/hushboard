@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Bribery reports{% endblock %}
+{% block content %}
+<section class="discussion stack">
+  <a href="{% url 'explore' %}">← Explore</a>
+  <h1>Bribery reports</h1>
+  <p>Share a firsthand experience with the community. These are community accounts shared for discussion.</p>
+  <div class="actions">
+    <a class="button" href="{% url 'share_report' %}">Share an experience</a>
+    {% if user.is_authenticated %}<a href="{% url 'report_activity' %}">My submissions</a>{% endif %}
+  </div>
+  {% include "forum/cards.html" with empty="Published reports will appear here." %}
+</section>
+{% endblock %}

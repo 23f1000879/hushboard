@@ -7,6 +7,8 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
+from reports.models import Submission
+
 from .forms import ReplyForm, ThreadForm
 from .models import Bookmark, Reply, Thread, ThreadAlias, Topic
 
@@ -15,7 +17,7 @@ def listing():
     return Thread.objects.annotate(
         author_alias=FilteredRelation("aliases", condition=Q(aliases__user_id=F("author_id"))),
         reply_count=Count("aliases__replies", distinct=True),
-    ).values("id", "topic", "title", "author_alias__name", "reply_count", "created_at", "active_at")
+    ).values("id", "topic", "title", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
 
 
 @require_GET
@@ -23,7 +25,7 @@ def explore(request):
     topic = request.GET.get("topic", "")
     sort = request.GET.get("sort", "active")
     query = request.GET.get("q", "").strip()[:120]
-    threads = listing()
+    threads = listing().filter(is_report=False)
     if topic in Topic.values:
         threads = threads.filter(topic=topic)
     if query:
@@ -37,7 +39,8 @@ def explore(request):
     page = Paginator(threads.order_by(field, "-pk"), 20).get_page(request.GET.get("page"))
     return render(request, "explore.html", {
         "threads": page, "topic": topic, "sort": sort, "query": query, "topics": Topic.choices,
-        "unanswered": listing().filter(reply_count=0).order_by("-created_at")[:3],
+        "unanswered": listing().filter(is_report=False, reply_count=0).order_by("-created_at")[:3],
+        "recent_reports": listing().filter(is_report=True).order_by("-created_at")[:2],
     })
 
 
@@ -81,6 +84,11 @@ def reply(request, thread_id):
     item = get_object_or_404(Thread, pk=thread_id)
     form = ReplyForm(request.POST)
     if form.is_valid():
+        if item.is_report:
+            Submission.objects.create(
+                thread=item, author=request.user, kind=Submission.Kind.REPLY, body=form.cleaned_data["body"]
+            )
+            return redirect("report_activity")
         with transaction.atomic():
             alias = ThreadAlias.assign(item, request.user)
             Reply.objects.create(alias=alias, **form.cleaned_data)

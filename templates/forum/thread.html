@@ -63,7 +63,7 @@
                 {% if item.alias_id == author_alias.id %}<span class="thread-author">Author</span>{% endif %}
                 <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:'M j, Y' }}</time>
               </div>
-              {% if item.in_reply_to.visible %}
+              {% if item.in_reply_to.visible and item.in_reply_to.alias.thread_id == thread.id %}
                 <p class="reply-reference">Reply to <a href="{% url 'reply_link' thread.id item.in_reply_to_id %}">{{ item.in_reply_to.alias.name }}</a></p>
               {% endif %}
               <div class="prose thread-copy">{{ item.body|linebreaks }}</div>

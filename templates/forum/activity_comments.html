@@ -1,0 +1,36 @@
+{% if items %}
+  <ul class="panel activity-list" role="list">
+    {% for item in items %}
+      <li class="activity-row">
+        <span class="symbol thread-avatar" aria-hidden="true">{{ item.alias.symbol }}</span>
+        <div class="activity-row-body">
+          <div class="activity-row-byline">
+            <span class="alias">{{ item.alias.name }}</span>
+            <time datetime="{{ item.created_at|date:'c' }}">{{ item.created_at|date:"M j, Y" }}</time>
+          </div>
+          <p class="activity-row-context">
+            {% if tab == "replies" %}{% if item.in_reply_to_id %}Replied to your comment in{% else %}Replied to your post{% endif %}{% else %}You commented in{% endif %}
+            <a href="{% url 'reply_link' item.alias.thread_id item.pk %}">{{ item.alias.thread.title }}</a>
+          </p>
+          {% if tab == "replies" and item.in_reply_to_id %}
+            <p class="activity-quote">{{ item.in_reply_to.body|truncatechars:120 }}</p>
+          {% endif %}
+          <p class="activity-excerpt">{{ item.body|truncatechars:210 }}</p>
+        </div>
+        <a class="activity-open" href="{% url 'reply_link' item.alias.thread_id item.pk %}" aria-label="Open comment in {{ item.alias.thread.title }}">↗</a>
+      </li>
+    {% endfor %}
+  </ul>
+  {% include "forum/pagination.html" with page=items %}
+{% else %}
+  <div class="panel activity-empty">
+    {% if tab == "replies" %}
+      <h3>No replies yet</h3>
+      <p>Replies to your posts and direct replies to your comments will appear here.</p>
+    {% else %}
+      <h3>No comments yet</h3>
+      <p>Join a discussion and your comments will appear here.</p>
+      <a class="button secondary" href="{% url 'explore' %}">Explore discussions</a>
+    {% endif %}
+  </div>
+{% endif %}

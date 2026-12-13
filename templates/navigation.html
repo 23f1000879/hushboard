@@ -9,9 +9,14 @@
   <a href="{% url 'topics' %}" {% if current == "topics" %}aria-current="page"{% elif current == "create_topic" %}aria-current="location"{% endif %}>
     <span class="nav-icon" aria-hidden="true">#</span><span>Topics</span>
   </a>
-  <a href="{% url 'saved' %}" {% if current == "saved" %}aria-current="page"{% endif %}>
+  <a href="{% url 'saved' %}" {% if user.is_authenticated %}class="desktop-saved"{% endif %} {% if current == "saved" %}aria-current="page"{% endif %}>
     <span class="nav-icon" aria-hidden="true">◇</span><span>Saved</span>
   </a>
+  {% if user.is_authenticated %}
+    <a href="{% url 'you' %}" {% if current == "you" %}aria-current="page"{% endif %}>
+      <span class="nav-icon" aria-hidden="true">◉</span><span>You</span>
+    </a>
+  {% endif %}
   <a class="button nav-ask" href="{% url 'ask' %}" {% if current == "ask" %}aria-current="page"{% endif %}>
     <span class="nav-icon plus-icon" aria-hidden="true">+</span><span class="desktop-label">Ask a question</span><span class="mobile-label">Ask</span>
   </a>

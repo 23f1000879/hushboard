@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Your activity{% endblock %}
+{% block content %}
+<section class="activity-dashboard" aria-labelledby="activity-heading">
+  <header class="activity-header">
+    <h1 id="activity-heading">Your activity</h1>
+    <p>This activity page is private to your account.</p>
+  </header>
+
+  <nav class="activity-metrics" aria-label="Activity sections">
+    {% for item in sections %}
+      <a class="panel activity-metric" href="{% url 'you' %}?tab={{ item.key }}"{% if item.key == tab %} aria-current="page"{% endif %}>
+        <strong>{{ item.count }}</strong>
+        <span>{{ item.label }}</span>
+        <span class="metric-arrow" aria-hidden="true">↗</span>
+      </a>
+    {% endfor %}
+  </nav>
+
+  <section class="activity-section" aria-labelledby="activity-list-heading">
+    <h2 id="activity-list-heading">{{ active_label }}</h2>
+    {% if tab == "comments" or tab == "replies" %}
+      {% include "forum/activity_comments.html" %}
+    {% elif items %}
+      {% include "forum/cards.html" with threads=items heading="h3" %}
+    {% else %}
+      <div class="panel activity-empty">
+        {% if tab == "posts" %}
+          <h3>No posts yet</h3>
+          <p>Questions and bribery reports you post will appear here.</p>
+          <a class="button secondary" href="{% url 'ask' %}">Ask a question</a>
+        {% else %}
+          <h3>Nothing saved yet</h3>
+          <p>Use Save on any discussion you want to find again.</p>
+          <a class="button secondary" href="{% url 'explore' %}">Explore discussions</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+</section>
+{% endblock %}

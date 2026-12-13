@@ -9,6 +9,7 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
 from .forms import FlagForm, ReplyForm, ThreadForm, TopicForm
@@ -167,6 +168,48 @@ def bookmark(request, thread_id):
     else:
         marks.get_or_create(user=request.user, thread=item)
     return redirect("thread", thread_id=item.pk)
+
+
+@never_cache
+@login_required
+@require_GET
+def you(request):
+    viewer = request.user
+    replies = Reply.objects.filter(visible=True, alias__thread__visible=True)
+    comments = replies.filter(alias__user=viewer)
+    incoming = replies.exclude(alias__user=viewer).filter(
+        Q(in_reply_to__isnull=True, alias__thread__author=viewer)
+        | Q(in_reply_to__visible=True, in_reply_to__alias__user=viewer,
+            in_reply_to__alias__thread_id=F("alias__thread_id"))
+    )
+    posts = Thread.objects.filter(visible=True, author=viewer)
+    saved_threads = Bookmark.objects.filter(user=viewer, thread__visible=True)
+    sections = {
+        "replies": ("Replies to you", incoming),
+        "comments": ("Your comments", comments),
+        "posts": ("Your posts", posts),
+        "saved": ("Saved discussions", saved_threads),
+    }
+    tab = request.GET.get("tab", "replies")
+    if tab not in sections:
+        tab = "replies"
+
+    if tab in {"comments", "replies"}:
+        items = sections[tab][1].select_related("alias__thread", "in_reply_to").order_by("-created_at", "-pk")
+    elif tab == "posts":
+        items = listing().filter(author=viewer).order_by("-created_at", "-pk")
+    else:
+        items = listing().filter(pk__in=saved_threads.values("thread_id")).order_by("-active_at", "-pk")
+
+    return render(request, "forum/you.html", {
+        "tab": tab,
+        "active_label": sections[tab][0],
+        "items": Paginator(items, 15).get_page(request.GET.get("page")),
+        "sections": [
+            {"key": key, "label": label, "count": queryset.count()}
+            for key, (label, queryset) in sections.items()
+        ],
+    })
 
 
 @login_required

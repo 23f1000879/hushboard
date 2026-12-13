@@ -81,7 +81,7 @@ class ReplyAdmin(ExistingRecordsAdmin):
     list_filter = ["visible", "created_at"]
     list_select_related = ["alias", "alias__thread"]
     search_fields = ["body", "alias__thread__title", "alias__user__username"]
-    readonly_fields = ["alias", "created_at"]
+    readonly_fields = ["alias", "in_reply_to", "created_at"]
 
 
 @admin.register(Topic)

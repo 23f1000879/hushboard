@@ -8,6 +8,7 @@ urlpatterns = [
     path("topics/", views.topics, name="topics"),
     path("topics/new/", views.create_topic, name="create_topic"),
     path("saved/", views.saved, name="saved"),
+    path("you/", views.you, name="you"),
     path("threads/<uuid:thread_id>/", views.thread, name="thread"),
     path("threads/<uuid:thread_id>/reply/", views.reply, name="reply"),
     path("threads/<uuid:thread_id>/bookmark/", views.bookmark, name="bookmark"),

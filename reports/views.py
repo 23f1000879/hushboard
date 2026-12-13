@@ -1,10 +1,10 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db import IntegrityError, transaction
+from django.db import transaction
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_GET, require_http_methods
 
-from forum.models import Thread
+from forum.models import Thread, ThreadAlias
 from forum.views import listing
 
 from .forms import ReportForm
@@ -14,9 +14,14 @@ from .models import Submission
 @require_GET
 def board(request):
     page = Paginator(
-        listing().filter(is_report=True).order_by("-created_at", "-pk"), 20
+        listing().filter(is_report=True).order_by("-active_at", "-pk"), 20
     ).get_page(request.GET.get("page"))
-    return render(request, "reports/board.html", {"threads": page})
+    previous_submissions = (
+        request.user.is_authenticated and Submission.objects.filter(author=request.user).exists()
+    )
+    return render(request, "reports/board.html", {
+        "threads": page, "previous_submissions": previous_submissions,
+    })
 
 
 @login_required
@@ -36,25 +41,17 @@ def compose(request, thread_id=None):
         if thread_id else None
     )
     data = request.POST if request.method == "POST" else None
-    initial = {field: getattr(thread, field) for field in ReportForm.Meta.fields} if thread else {}
-    form = ReportForm(data, initial=initial)
+    form = ReportForm(data, instance=thread)
     if form.is_valid():
-        item = form.save(commit=False)
-        item.author = request.user
-        item.thread = thread
-        item.kind = Submission.Kind.EDIT if thread else Submission.Kind.REPORT
-        if request.POST.get("confirm") == "1":
-            try:
-                with transaction.atomic():
-                    item.save()
-            except IntegrityError:
-                if not thread or not Submission.objects.filter(
-                    thread=thread, kind=Submission.Kind.EDIT, status=Submission.Status.PENDING
-                ).exists():
-                    raise
-                form.add_error(None, "An edit for this report is already waiting for review.")
+        with transaction.atomic():
+            if thread is None:
+                report = form.save(commit=False)
+                report.author = request.user
+                report.is_report = True
+                report.save()
+                ThreadAlias.assign(report, request.user)
             else:
-                return redirect("report_activity")
-        elif request.POST.get("confirm") != "edit":
-            return render(request, "reports/compose.html", {"form": form, "preview": item})
-    return render(request, "reports/compose.html", {"form": form})
+                report = form.save(commit=False)
+                report.save(update_fields=[*ReportForm.Meta.fields, "active_at"])
+        return redirect("thread", thread_id=report.pk)
+    return render(request, "reports/compose.html", {"form": form, "editing": thread is not None})

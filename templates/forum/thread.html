@@ -35,7 +35,7 @@
           <summary class="thread-utility"><span class="thread-ellipsis" aria-hidden="true">···</span> More</summary>
           <div class="thread-menu-links">
             {% if thread.is_report and user.id == thread.author_id %}
-              <a href="{% url 'edit_report' thread.id %}">Suggest an edit</a>
+              <a href="{% url 'edit_report' thread.id %}">Edit report</a>
             {% endif %}
             <a href="{% url 'flag_thread' thread.id %}">Flag discussion</a>
           </div>
@@ -87,11 +87,11 @@
         <div>{{ form.body.as_field_group }}</div>
         <div class="reply-composer-footer">
           {% if thread.is_report %}
-            <p id="reply-note">Staff review replies before they appear. Leave out identifying details.</p>
+            <p id="reply-note">Leave out names and identifying details.</p>
           {% else %}
             <p id="reply-note">Your reply uses your alias for this discussion.</p>
           {% endif %}
-          <button class="button" type="submit">{% if thread.is_report %}Send for review{% else %}Post reply{% endif %}</button>
+          <button class="button" type="submit">Post reply</button>
         </div>
       </form>
     {% else %}

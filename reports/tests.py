@@ -8,46 +8,39 @@ from .models import Submission
 
 
 class PublicationTests(TestCase):
-    def test_reports_edits_and_replies_stay_private_until_staff_publishes(self):
-        user = get_user_model().objects.create_user("private_reporter")
-        staff = get_user_model().objects.create_superuser("review_staff", password="test-only")
-        self.client.force_login(user)
-        data = {"title": "Cash requested during a stop", "service": "Traffic stop", "region": "",
-                "body": "An officer asked me for cash."}
-        response = self.client.post(reverse("share_report"), data)
-        self.assertContains(response, "Preview your submission")
-        self.assertFalse(Submission.objects.exists())
-        self.client.post(reverse("share_report"), {**data, "confirm": "1"})
-        submission = Submission.objects.get()
-        self.assertFalse(Thread.objects.exists())
-        self.assertNotContains(self.client.get(reverse("reports")), data["title"])
+    def test_reports_edits_and_replies_publish_immediately(self):
+        users = get_user_model().objects
+        author = users.create_user("private_reporter")
+        reader = users.create_user("private_reader")
+        self.client.force_login(author)
+        data = {"title": "Cash requested during a stop", "service": "Traffic stop",
+                "region": "", "body": "An officer asked me for cash."}
 
-        self.client.force_login(staff)
-        response = self.client.post(reverse("admin:reports_submission_changelist"), {
-            "action": "publish_selected", "_selected_action": str(submission.pk),
-        })
-        self.assertEqual(response.status_code, 302)
-        submission.refresh_from_db()
-        self.assertEqual(submission.status, Submission.Status.APPROVED)
-        self.assertEqual(submission.reviewer, staff)
-        report_url = reverse("thread", args=[submission.thread_id])
+        self.client.post(reverse("share_report"), data)
+        report = Thread.objects.get(is_report=True)
+        report_url = reverse("thread", args=[report.pk])
         self.assertContains(self.client.get(reverse("reports")), data["title"])
-        self.assertContains(self.client.get(reverse("explore")), data["title"])
-        self.assertNotContains(self.client.get(report_url), user.username)
+        self.assertNotContains(self.client.get(report_url), author.username)
 
-        self.client.force_login(user)
-        self.client.post(reverse("edit_report", args=[submission.thread_id]), {
-            **data, "body": "An updated account.", "confirm": "1",
-        })
-        self.client.post(reverse("reply", args=[submission.thread_id]), {"body": "A follow-up."})
-        page = self.client.get(report_url)
-        self.assertContains(page, data["body"])
-        self.assertNotContains(page, "An updated account.")
-        self.assertNotContains(page, "A follow-up.")
+        edit_url = reverse("edit_report", args=[report.pk])
+        self.client.post(edit_url, {**data, "body": "An updated account."})
+        self.assertContains(self.client.get(report_url), "An updated account.")
 
-        for item in Submission.objects.filter(status=Submission.Status.PENDING):
-            self.assertTrue(item.decide(reviewer=staff, publish=True))
-            self.assertFalse(item.decide(reviewer=staff, publish=True))
-        page = self.client.get(report_url)
-        self.assertContains(page, "An updated account.")
-        self.assertContains(page, "A follow-up.", count=1)
+        self.client.force_login(reader)
+        self.assertEqual(self.client.post(edit_url, data).status_code, 404)
+        self.client.post(reverse("reply", args=[report.pk]), {"body": "A follow-up."})
+        self.client.logout()
+        response = self.client.get(report_url)
+        self.assertContains(response, "A follow-up.")
+        self.assertNotContains(response, reader.username)
+        self.assertFalse(Submission.objects.exists())
+
+    def test_previous_pending_submissions_remain_private(self):
+        author = get_user_model().objects.create_user("older_reporter")
+        Submission.objects.create(
+            author=author, kind=Submission.Kind.REPORT, title="Previous private submission",
+            body="A private account", service="Permits",
+        )
+        self.assertNotContains(self.client.get(reverse("reports")), "Previous private submission")
+        self.client.force_login(author)
+        self.assertContains(self.client.get(reverse("report_activity")), "Previous private submission")

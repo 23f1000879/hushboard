@@ -9,8 +9,6 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from reports.models import Submission
-
 from .forms import FlagForm, ReplyForm, ThreadForm
 from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
@@ -88,11 +86,6 @@ def reply(request, thread_id):
     item = get_object_or_404(Thread, pk=thread_id, visible=True)
     form = ReplyForm(request.POST)
     if form.is_valid():
-        if item.is_report:
-            Submission.objects.create(
-                thread=item, author=request.user, kind=Submission.Kind.REPLY, body=form.cleaned_data["body"]
-            )
-            return redirect("report_activity")
         with transaction.atomic():
             alias = ThreadAlias.assign(item, request.user)
             Reply.objects.create(alias=alias, **form.cleaned_data)

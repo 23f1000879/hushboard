@@ -6,6 +6,9 @@
   <a href="{% url 'reports' %}" {% if current == "reports" %}aria-current="page"{% elif current == "share_report" or current == "edit_report" or current == "report_activity" or thread.is_report %}aria-current="location"{% endif %}>
     <span class="nav-icon" aria-hidden="true">⚑</span><span class="desktop-label">Bribery reports</span><span class="mobile-label">Reports</span>
   </a>
+  <a href="{% url 'topics' %}" {% if current == "topics" %}aria-current="page"{% elif current == "create_topic" %}aria-current="location"{% endif %}>
+    <span class="nav-icon" aria-hidden="true">#</span><span>Topics</span>
+  </a>
   <a href="{% url 'saved' %}" {% if current == "saved" %}aria-current="page"{% endif %}>
     <span class="nav-icon" aria-hidden="true">◇</span><span>Saved</span>
   </a>

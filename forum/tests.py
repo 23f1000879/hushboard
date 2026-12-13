@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import ContentFlag, Reply, Thread, ThreadAlias
+from .models import ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 
 class DiscussionTests(TestCase):
@@ -62,3 +62,22 @@ class DiscussionTests(TestCase):
         self.assertContains(response, f'href="{thread_url}?page=1"')
         self.assertContains(response, f'action="{reply_url}?page=2#reply-form"')
         self.assertContains(response, "This field is required.")
+
+    def test_member_created_topic_can_be_used_for_questions(self):
+        create_url = reverse("create_topic")
+        self.assertEqual(self.client.get(create_url).status_code, 302)
+        user = get_user_model().objects.create_user("topic_creator")
+        self.client.force_login(user)
+        result = self.client.post(create_url, {"name": "Game Design"})
+        self.assertRedirects(result, reverse("explore", query={"topic": "game-design"}))
+        topic = Topic.objects.get(pk="game-design")
+        self.assertEqual(topic.created_by, user)
+        duplicate = self.client.post(create_url, {"name": "GAME   DESIGN"})
+        self.assertContains(duplicate, "That topic already exists.")
+
+        self.client.post(reverse("ask"), {
+            "topic": topic.pk, "title": "Where should I start?", "body": "I want to build a game.",
+        })
+        self.assertEqual(Thread.objects.get().topic, topic)
+        self.assertContains(self.client.get(reverse("topics"), {"q": "game"}), topic.name)
+        self.assertContains(self.client.get(reverse("explore"), {"topic": topic.pk}), "Where should I start?")

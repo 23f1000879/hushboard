@@ -1,10 +1,10 @@
 {% load alias_display %}
 <div class="stack">
   {% for item in threads %}
-    <article class="panel card" data-topic="{{ item.topic }}">
+    <article class="panel card" data-topic="{{ item.topic_id|default:'reports' }}">
       <span class="symbol card-symbol" aria-hidden="true">{{ item.author_alias__name|alias_symbol }}</span>
       <p class="card-meta">
-        <span class="card-topic">{% if item.is_report %}{{ item.service }}{% if item.region %} · {{ item.region }}{% endif %}{% else %}{{ item.topic }}{% endif %}</span>
+        <span class="card-topic">{% if item.is_report %}{{ item.service }}{% if item.region %} · {{ item.region }}{% endif %}{% else %}{{ item.topic__name }}{% endif %}</span>
         <span class="alias">{{ item.author_alias__name }}</span>
       </p>
       {% if heading == "h3" %}

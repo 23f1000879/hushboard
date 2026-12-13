@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Create topic{% endblock %}
+{% block content %}
+<section class="narrow stack">
+  <a class="thread-back" href="{% url 'topics' %}"><span aria-hidden="true">←</span> Back to topics</a>
+  <h1>Create topic</h1>
+  <form class="panel form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <div class="actions"><button class="button" type="submit">Create topic</button></div>
+  </form>
+</section>
+{% endblock %}

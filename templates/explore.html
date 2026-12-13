@@ -44,9 +44,10 @@
       </form>
       <nav class="chips" aria-label="Filter by topic">
         <a href="{% url 'explore' %}{% querystring topic=None page=None %}" {% if not topic %}aria-current="page"{% endif %}>All topics</a>
-        {% for key, label in topics %}
-          <a href="{% url 'explore' %}{% querystring topic=key page=None %}" {% if topic == key %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% for item in topics %}
+          <a href="{% url 'explore' %}{% querystring topic=item.slug page=None %}" {% if topic == item.slug %}aria-current="page"{% endif %}>{{ item.name }}</a>
         {% endfor %}
+        <a href="{% url 'topics' %}">Browse topics</a>
       </nav>
     </div>
 

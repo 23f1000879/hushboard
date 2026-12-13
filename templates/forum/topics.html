@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Topics{% endblock %}
+{% block content %}
+<section class="discussion stack">
+  <div class="feed-heading">
+    <h1>Topics</h1>
+    <a class="button" href="{% url 'create_topic' %}">Create topic</a>
+  </div>
+  <form class="form search" method="get" role="search">
+    <div class="search-field">
+      <span class="search-icon" aria-hidden="true"></span>
+      <label class="sr-only" for="topic-search">Search topics</label>
+      <input id="topic-search" name="q" value="{{ query }}" type="search" maxlength="48" placeholder="Search topics">
+    </div>
+    <button class="button secondary" type="submit">Search</button>
+  </form>
+  {% if topics %}
+    <ul class="panel topic-directory" role="list">
+      {% for item in topics %}
+        <li><a href="{% url 'explore' %}{% querystring topic=item.slug q=None page=None %}">{{ item.name }}<span aria-hidden="true">↗</span></a></li>
+      {% endfor %}
+    </ul>
+    {% include "forum/pagination.html" with page=topics %}
+  {% else %}
+    <p class="panel metadata">No topics match that search.</p>
+  {% endif %}
+</section>
+{% endblock %}

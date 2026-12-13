@@ -5,6 +5,8 @@ from . import views
 urlpatterns = [
     path("", views.explore, name="explore"),
     path("ask/", views.ask, name="ask"),
+    path("topics/", views.topics, name="topics"),
+    path("topics/new/", views.create_topic, name="create_topic"),
     path("saved/", views.saved, name="saved"),
     path("threads/<uuid:thread_id>/", views.thread, name="thread"),
     path("threads/<uuid:thread_id>/reply/", views.reply, name="reply"),

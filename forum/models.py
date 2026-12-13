@@ -5,15 +5,23 @@ from django.conf import settings
 from django.db import IntegrityError, models
 
 
-class Topic(models.TextChoices):
-    LIFE = "life", "Life"
-    WORK = "work", "Work"
-    TECH = "tech", "Tech"
+class Topic(models.Model):
+    slug = models.SlugField(primary_key=True, max_length=48, allow_unicode=True)
+    name = models.CharField(max_length=48)
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True
+    )
+
+    class Meta:
+        ordering = ["name", "slug"]
+
+    def __str__(self):
+        return self.name
 
 
 class Thread(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
-    topic = models.CharField(max_length=16, choices=Topic.choices, db_index=True, blank=True)
+    topic = models.ForeignKey(Topic, on_delete=models.PROTECT, null=True, blank=True, db_column="topic")
     visible = models.BooleanField(default=True, db_index=True)
     is_report = models.BooleanField(default=False, db_index=True)
     service = models.CharField(max_length=80, blank=True)

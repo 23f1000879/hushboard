@@ -10,7 +10,7 @@
 
   <article class="panel thread-post" aria-labelledby="thread-title">
     <header class="thread-post-heading">
-      <p class="thread-topic">{% if thread.is_report %}{{ thread.service }}{% if thread.region %} · {{ thread.region }}{% endif %}{% else %}{{ thread.get_topic_display }}{% endif %}</p>
+      <p class="thread-topic">{% if thread.is_report %}{{ thread.service }}{% if thread.region %} · {{ thread.region }}{% endif %}{% else %}{{ thread.topic.name }}{% endif %}</p>
       <h1 id="thread-title">{{ thread.title }}</h1>
       <div class="thread-byline">
         <span class="symbol thread-avatar" aria-hidden="true">{{ author_alias.symbol }}</span>

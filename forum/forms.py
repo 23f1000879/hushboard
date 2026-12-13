@@ -1,10 +1,11 @@
 from django import forms
+from django.utils.text import slugify
 
 from .models import ContentFlag, Thread, Topic
 
 
 class ThreadForm(forms.ModelForm):
-    topic = forms.ChoiceField(choices=Topic.choices)
+    topic = forms.ModelChoiceField(queryset=Topic.objects.all())
     body = forms.CharField(label="Details", max_length=6000, widget=forms.Textarea(attrs={"rows": 4}))
 
     class Meta:
@@ -22,3 +23,17 @@ class FlagForm(forms.ModelForm):
     class Meta:
         model = ContentFlag
         fields = ["reason"]
+
+
+class TopicForm(forms.Form):
+    name = forms.CharField(
+        label="Topic name", max_length=48,
+        help_text="Choose a name people can recognize and reuse.",
+    )
+
+    def clean_name(self):
+        name = " ".join(self.cleaned_data["name"].split())
+        slug = slugify(name, allow_unicode=True)
+        if not slug or len(slug) > 48:
+            raise forms.ValidationError("Use a short name with letters or numbers.")
+        return name

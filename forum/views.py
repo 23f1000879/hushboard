@@ -6,10 +6,12 @@ from django.db import connection, transaction
 from django.db.models import Count, F, FilteredRelation, Q
 from django.db.models.functions import Substr
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
+from django.utils.text import slugify
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import FlagForm, ReplyForm, ThreadForm
+from .forms import FlagForm, ReplyForm, ThreadForm, TopicForm
 from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 
@@ -18,17 +20,19 @@ def listing():
         author_alias=FilteredRelation("aliases", condition=Q(aliases__user_id=F("author_id"))),
         excerpt=Substr("body", 1, 171),
         reply_count=Count("aliases__replies", filter=Q(aliases__replies__visible=True), distinct=True),
-    ).values("id", "topic", "title", "excerpt", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
+    ).values("id", "topic_id", "topic__name", "title", "excerpt", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
 
 
 @require_GET
 def explore(request):
-    topic = request.GET.get("topic", "")
+    requested_topic = request.GET.get("topic", "")[:48]
+    selected_topic = Topic.objects.filter(pk=requested_topic).first() if requested_topic else None
+    topic = selected_topic.pk if selected_topic else ""
     sort = request.GET.get("sort", "active")
     query = request.GET.get("q", "").strip()[:120]
     threads = listing().filter(is_report=False)
-    if topic in Topic.values:
-        threads = threads.filter(topic=topic)
+    if selected_topic:
+        threads = threads.filter(topic=selected_topic)
     if query:
         if connection.vendor == "postgresql":
             threads = threads.annotate(search=SearchVector("title", "body", config="simple")).filter(search=query)
@@ -39,17 +43,46 @@ def explore(request):
     field = "-created_at" if sort in {"new", "unanswered"} else "-active_at"
     page = Paginator(threads.order_by(field, "-pk"), 20).get_page(request.GET.get("page"))
     return render(request, "explore.html", {
-        "threads": page, "topic": topic, "sort": sort, "query": query, "topics": Topic.choices,
+        "threads": page, "topic": topic, "sort": sort, "query": query,
+        "topics": Topic.objects.filter(pk__in={"life", "work", "tech", topic}),
         "ask_form": ThreadForm(initial={"topic": topic}) if request.user.is_authenticated else None,
         "unanswered": listing().filter(is_report=False, reply_count=0).order_by("-created_at")[:3],
         "recent_reports": listing().filter(is_report=True).order_by("-created_at")[:2],
     })
 
 
+@require_GET
+def topics(request):
+    query = request.GET.get("q", "").strip()[:48]
+    matches = Topic.objects.filter(name__icontains=query) if query else Topic.objects.all()
+    page = Paginator(matches, 24).get_page(request.GET.get("page"))
+    return render(request, "forum/topics.html", {"topics": page, "query": query})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def create_topic(request):
+    form = TopicForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        name = form.cleaned_data["name"]
+        topic, created = Topic.objects.get_or_create(
+            slug=slugify(name, allow_unicode=True), defaults={"name": name, "created_by": request.user}
+        )
+        if not created:
+            form.add_error("name", "That topic already exists. Choose it from the topics page.")
+        else:
+            messages.success(request, "Topic created. You can ask the first question.")
+            return redirect(reverse("explore", query={"topic": topic.pk}))
+    return render(request, "forum/create_topic.html", {"form": form})
+
+
 @login_required
 @require_http_methods(["GET", "POST"])
 def ask(request):
-    form = ThreadForm(request.POST if request.method == "POST" else None)
+    form = ThreadForm(
+        request.POST if request.method == "POST" else None,
+        initial={"topic": request.GET.get("topic", "")[:48]},
+    )
     if form.is_valid():
         with transaction.atomic():
             thread = form.save(commit=False)

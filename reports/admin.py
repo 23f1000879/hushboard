@@ -7,7 +7,7 @@ from .models import Submission
 class SubmissionAdmin(admin.ModelAdmin):
     list_display = ["id", "kind", "title", "status", "created_at", "reviewed_at"]
     list_filter = ["status", "kind"]
-    fields = ["kind", "status", "title", "service", "region", "body", "created_at", "reviewed_at"]
+    fields = ["kind", "status", "author", "thread", "title", "service", "region", "body", "created_at", "reviewer", "reviewed_at"]
     readonly_fields = fields
     actions = ["publish_selected", "decline_selected"]
 

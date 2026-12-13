@@ -22,7 +22,7 @@ Run checks with `.venv/Scripts/python manage.py check` and tests with `.venv/Scr
 
 ## Moderation
 
-Create a local staff account with `.venv/Scripts/python manage.py createsuperuser` and open http://127.0.0.1:8000/staff/. Under **Submissions**, moderators can publish or decline a report, edit, or reply. Under **Content flags**, they can hide or restore flagged discussions or replies. Give routine staff only the permissions needed for those queues.
+Create a local staff account with `.venv/Scripts/python manage.py createsuperuser` and open http://127.0.0.1:8000/staff/. New bribery reports and replies publish immediately. The dashboard links to content, topics, accounts, and open flags. Staff can hide or restore flagged discussions or replies. Submissions from the previous approval workflow are still listed under **Submissions**. Give routine staff only the permissions needed for those queues.
 
 ## Hosting
 

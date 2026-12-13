@@ -3,7 +3,7 @@
 {% block content %}
 <section class="narrow">
   <h1>Create account</h1>
-  <p>Your username is for sign-in only. Other members see an alias that changes with each discussion.</p>
+  <p>Other members see a different alias for you in each discussion. Site administrators can review accounts and activity.</p>
   <form class="panel form" method="post">
     {% csrf_token %}
     {% if continue_to %}<input type="hidden" name="next" value="{{ continue_to }}">{% endif %}

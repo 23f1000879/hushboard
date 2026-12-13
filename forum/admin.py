@@ -9,7 +9,7 @@ from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 class ContentFlagAdmin(admin.ModelAdmin):
     list_display = ["id", "reason", "created_at", "handled_at"]
     list_filter = ["reason", "handled_at"]
-    fields = ["reason", "target_title", "target_text", "created_at", "handled_at"]
+    fields = ["reason", "reporter", "thread", "reply", "target_title", "target_text", "created_at", "handled_at"]
     readonly_fields = fields
     actions = ["hide_selected", "dismiss_selected", "restore_selected"]
 

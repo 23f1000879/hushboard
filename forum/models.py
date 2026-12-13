@@ -72,6 +72,9 @@ class ThreadAlias(models.Model):
 class Reply(models.Model):
     visible = models.BooleanField(default=True)
     alias = models.ForeignKey(ThreadAlias, on_delete=models.CASCADE, related_name="replies")
+    in_reply_to = models.ForeignKey(
+        "self", null=True, blank=True, on_delete=models.SET_NULL, related_name="responses"
+    )
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
 

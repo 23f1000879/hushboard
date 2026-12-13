@@ -81,3 +81,26 @@ class DiscussionTests(TestCase):
         self.assertEqual(Thread.objects.get().topic, topic)
         self.assertContains(self.client.get(reverse("topics"), {"q": "game"}), topic.name)
         self.assertContains(self.client.get(reverse("explore"), {"topic": topic.pk}), "Where should I start?")
+
+    def test_direct_reply_uses_same_visible_discussion_and_has_a_permalink(self):
+        users = get_user_model().objects
+        author = users.create_user("first_author")
+        participant = users.create_user("participant")
+        first = Thread.objects.create(author=author, title="First discussion", body="Question")
+        second = Thread.objects.create(author=author, title="Second discussion", body="Question")
+        first_alias = ThreadAlias.assign(first, author)
+        other_alias = ThreadAlias.assign(second, author)
+        original = Reply.objects.create(alias=first_alias, body="An original comment")
+        invalid_target = Reply.objects.create(alias=other_alias, body="Different discussion")
+        self.client.force_login(participant)
+
+        self.assertContains(self.client.get(reverse("respond", args=[first.pk, original.pk])), "Replying to")
+        reply_url = reverse("reply", args=[first.pk])
+        response = self.client.post(reply_url, {"body": "Wrong thread", "in_reply_to": invalid_target.pk})
+        self.assertContains(response, "That comment is no longer available to reply to.")
+
+        response = self.client.post(reply_url, {"body": "Direct response", "in_reply_to": original.pk}, follow=True)
+        posted = Reply.objects.get(body="Direct response")
+        self.assertEqual(posted.in_reply_to, original)
+        self.assertEqual(response.redirect_chain[-1][0], reverse("thread", args=[first.pk], fragment=f"reply-{posted.pk}"))
+        self.assertContains(response, "Direct response")

@@ -55,7 +55,7 @@
     {% if replies %}
       <ul class="panel reply-list" role="list">
         {% for item in replies %}
-          <li class="thread-reply">
+          <li class="thread-reply" id="reply-{{ item.id }}">
             <span class="symbol thread-avatar reply-avatar" aria-hidden="true">{{ item.alias.symbol }}</span>
             <div class="thread-reply-main">
               <div class="thread-byline">
@@ -63,7 +63,13 @@
                 {% if item.alias_id == author_alias.id %}<span class="thread-author">Author</span>{% endif %}
                 <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:'M j, Y' }}</time>
               </div>
+              {% if item.in_reply_to.visible %}
+                <p class="reply-reference">Reply to <a href="{% url 'reply_link' thread.id item.in_reply_to_id %}">{{ item.in_reply_to.alias.name }}</a></p>
+              {% endif %}
               <div class="prose thread-copy">{{ item.body|linebreaks }}</div>
+              {% if user.is_authenticated %}
+                <a class="reply-to-comment" href="{% url 'respond' thread.id item.id %}?page={{ replies.number }}#reply-form">Reply</a>
+              {% endif %}
             </div>
             {% if user.is_authenticated %}
               <details class="thread-menu reply-menu">
@@ -84,6 +90,13 @@
       <form class="panel form reply-composer" id="reply-form" method="post" action="{% url 'reply' thread.id %}{% querystring %}#reply-form" tabindex="-1">
         {% csrf_token %}
         {{ form.non_field_errors }}
+        {{ form.in_reply_to.errors }}
+        {{ form.in_reply_to }}
+        {% if reply_target %}
+          <p class="reply-target">Replying to <a href="{% url 'reply_link' thread.id reply_target.id %}">{{ reply_target.alias.name }}</a>
+            <a href="{% url 'thread' thread.id %}?page={{ replies.number }}#reply-form">Cancel</a>
+          </p>
+        {% endif %}
         <div>{{ form.body.as_field_group }}</div>
         <div class="reply-composer-footer">
           {% if thread.is_report %}

@@ -14,6 +14,8 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from .forms import FlagForm, ReplyForm, ThreadForm, TopicForm
 from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
+REPLIES_PER_PAGE = 40
+
 
 def listing():
     return Thread.objects.filter(visible=True).annotate(
@@ -96,17 +98,45 @@ def ask(request):
 @require_GET
 def thread(request, thread_id):
     item = get_object_or_404(Thread, pk=thread_id, visible=True)
-    return render_thread(request, item, ReplyForm())
+    return render_thread(request, item, ReplyForm(thread=item))
 
 
-def render_thread(request, item, form):
-    replies = Reply.objects.filter(alias__thread=item, visible=True).select_related("alias")
-    page = Paginator(replies, 40).get_page(request.GET.get("page"))
+def visible_replies(thread):
+    return Reply.objects.filter(alias__thread=thread, visible=True)
+
+
+@require_GET
+def reply_link(request, thread_id, reply_id):
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
+    replies = visible_replies(item)
+    target = get_object_or_404(replies, pk=reply_id)
+    preceding = replies.filter(
+        Q(created_at__lt=target.created_at) | Q(created_at=target.created_at, pk__lt=target.pk)
+    ).count()
+    page = preceding // REPLIES_PER_PAGE + 1
+    return redirect(reverse(
+        "thread", kwargs={"thread_id": item.pk}, query={"page": page} if page > 1 else None,
+        fragment=f"reply-{target.pk}",
+    ))
+
+
+@login_required
+@require_GET
+def respond(request, thread_id, reply_id):
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
+    target = get_object_or_404(visible_replies(item).select_related("alias"), pk=reply_id)
+    return render_thread(request, item, ReplyForm(thread=item, initial={"in_reply_to": target}), target)
+
+
+def render_thread(request, item, form, target=None):
+    replies = visible_replies(item).select_related("alias", "in_reply_to__alias")
+    page = Paginator(replies, REPLIES_PER_PAGE).get_page(request.GET.get("page"))
     return render(request, "forum/thread.html", {
         "thread": item,
         "author_alias": item.aliases.get(user_id=item.author_id),
         "replies": page,
         "form": form,
+        "reply_target": target,
         "bookmarked": request.user.is_authenticated and Bookmark.objects.filter(
             thread=item, user=request.user
         ).exists(),
@@ -117,14 +147,14 @@ def render_thread(request, item, form):
 @require_POST
 def reply(request, thread_id):
     item = get_object_or_404(Thread, pk=thread_id, visible=True)
-    form = ReplyForm(request.POST)
+    form = ReplyForm(request.POST, thread=item)
     if form.is_valid():
         with transaction.atomic():
             alias = ThreadAlias.assign(item, request.user)
-            Reply.objects.create(alias=alias, **form.cleaned_data)
+            posted = Reply.objects.create(alias=alias, **form.cleaned_data)
             Thread.objects.filter(pk=item.pk).update(active_at=timezone.now())
-        return redirect("thread", thread_id=item.pk)
-    return render_thread(request, item, form)
+        return redirect("reply_link", thread_id=item.pk, reply_id=posted.pk)
+    return render_thread(request, item, form, form.cleaned_data.get("in_reply_to"))
 
 
 @login_required

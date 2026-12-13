@@ -1,7 +1,7 @@
 from django import forms
 from django.utils.text import slugify
 
-from .models import ContentFlag, Thread, Topic
+from .models import ContentFlag, Reply, Thread, Topic
 
 
 class ThreadForm(forms.ModelForm):
@@ -14,6 +14,15 @@ class ThreadForm(forms.ModelForm):
 
 
 class ReplyForm(forms.Form):
+    in_reply_to = forms.ModelChoiceField(
+        queryset=Reply.objects.none(), required=False, widget=forms.HiddenInput,
+        error_messages={"invalid_choice": "That comment is no longer available to reply to."},
+    )
+
+    def __init__(self, *args, thread, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["in_reply_to"].queryset = Reply.objects.filter(alias__thread=thread, visible=True)
+
     body = forms.CharField(
         label="Write a reply", max_length=4000, widget=forms.Textarea(attrs={"rows": 3, "placeholder": "Share a thought or answer…"})
     )

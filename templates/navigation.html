@@ -1,6 +1,6 @@
 {% with current=request.resolver_match.url_name %}
 <nav class="main-nav" aria-label="Main">
-  <a href="{% url 'explore' %}" {% if current == "explore" %}aria-current="page"{% elif current == "thread" and not thread.is_report %}aria-current="location"{% endif %}>
+  <a href="{% url 'explore' %}" {% if current == "explore" %}aria-current="page"{% elif current == "thread" and not thread.is_report or current == "respond" and not thread.is_report %}aria-current="location"{% endif %}>
     <span class="nav-icon" aria-hidden="true">⌂</span><span>Explore</span>
   </a>
   <a href="{% url 'reports' %}" {% if current == "reports" %}aria-current="page"{% elif current == "share_report" or current == "edit_report" or current == "report_activity" or thread.is_report %}aria-current="location"{% endif %}>

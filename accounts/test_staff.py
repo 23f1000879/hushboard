@@ -62,3 +62,19 @@ class StaffDashboardTests(TestCase):
             self.assertContains(page, '<details class="staff-more" open>')
             self.assertContains(page, f'<a href="{groups}" aria-current="location">Groups</a>')
             self.assertNotContains(page, reverse("admin:auth_user_changelist"))
+
+    def test_staff_sign_out_shows_clear_next_actions_and_ends_the_session(self):
+        staff = get_user_model().objects.create_user("staff-signout", is_staff=True)
+        self.client.force_login(staff)
+
+        response = self.client.post(reverse("admin:logout"))
+
+        self.assertTemplateUsed(response, "admin/hushboard_logged_out.html")
+        self.assertContains(response, "You’re signed out")
+        self.assertContains(response, reverse("admin:login"))
+        self.assertContains(response, "Back to Hushboard")
+        self.assertNotContains(response, 'aria-label="Staff navigation"')
+        self.assertRedirects(
+            self.client.get(reverse("admin:index")),
+            reverse("admin:login", query={"next": reverse("admin:index")}),
+        )

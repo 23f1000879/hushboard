@@ -1,0 +1,19 @@
+{% extends "admin/base_site.html" %}
+
+{% block title %}Signed out | {{ site_title }}{% endblock %}
+{% block bodyclass %}{{ block.super }} staff-signed-out{% endblock %}
+{% block nav-breadcrumbs %}{% endblock %}
+{% block nav-sidebar %}{% endblock %}
+{% block content_title %}{% endblock %}
+
+{% block content %}
+  <section class="staff-session-card" aria-labelledby="signed-out-heading">
+    <span class="staff-session-icon" aria-hidden="true">✓</span>
+    <h1 id="signed-out-heading">You’re signed out</h1>
+    <p>Your Hushboard staff session has ended.</p>
+    <div class="staff-session-actions">
+      <a class="staff-session-primary" href="{% url 'admin:login' %}">Sign back in <span aria-hidden="true">→</span></a>
+      {% if site_url %}<a href="{{ site_url }}">Back to Hushboard</a>{% endif %}
+    </div>
+  </section>
+{% endblock %}

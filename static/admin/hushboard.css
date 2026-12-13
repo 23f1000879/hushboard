@@ -372,3 +372,85 @@ body.staff-shell {
     .staff-shell .staff-more[open] > div { gap: .21rem; }
     .staff-shell #changelist #toolbar { padding-inline: .45rem; }
 }
+
+.staff-signed-out #content-start {
+    display: grid;
+    place-items: center;
+    min-height: calc(100svh - 4.25rem);
+}
+
+.staff-signed-out #content { padding: 1.5rem 1rem 2.5rem; }
+
+.staff-session-card {
+    box-sizing: border-box;
+    width: min(100%, 30rem);
+    margin-inline: auto;
+    padding: clamp(1.5rem, 6vw, 2.6rem);
+    border: 1px solid var(--staff-border);
+    border-radius: 1rem;
+    background: linear-gradient(145deg, #21172f, var(--staff-surface) 60%);
+    text-align: center;
+}
+
+.staff-session-icon {
+    display: grid;
+    place-items: center;
+    width: 2.7rem;
+    height: 2.7rem;
+    margin: 0 auto .9rem;
+    border: 1px solid #4e3d66;
+    border-radius: .8rem;
+    background: var(--staff-wash);
+    color: var(--staff-accent);
+    font-size: 1.35rem;
+    font-weight: 800;
+}
+
+.staff-session-card h1 {
+    margin: 0;
+    color: var(--staff-ink);
+    font-size: clamp(1.75rem, 5vw, 2.35rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -.055em;
+}
+
+.staff-session-card p {
+    margin: .6rem 0 1.3rem;
+    color: var(--staff-muted);
+    font-size: .95rem;
+}
+
+.staff-session-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: .55rem;
+}
+
+.staff-shell .staff-session-actions a {
+    box-sizing: border-box;
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: .4rem;
+    min-height: 2.75rem;
+    padding: .45rem .75rem;
+    border: 1px solid var(--staff-border);
+    border-radius: .55rem;
+    background: var(--staff-surface);
+    color: var(--staff-ink);
+    font-size: .86rem;
+    font-weight: 700;
+    text-decoration: none;
+}
+
+.staff-shell .staff-session-actions a:hover { background: var(--staff-raised); }
+
+.staff-shell .staff-session-actions .staff-session-primary {
+    border-color: transparent;
+    background: var(--staff-accent);
+    color: #1b122b;
+}
+
+.staff-shell .staff-session-actions .staff-session-primary:hover { background: #d4c5ff; }

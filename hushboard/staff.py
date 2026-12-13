@@ -41,6 +41,7 @@ class HushboardAdminSite(AdminSite):
     index_title = "Dashboard"
     index_template = "admin/hushboard_dashboard.html"
     login_form = StaffLoginForm
+    logout_template = "admin/hushboard_logged_out.html"
 
     @method_decorator(throttle_post("staff_login", 12))
     def login(self, request, extra_context=None):

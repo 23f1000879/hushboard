@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Flag content{% endblock %}
+{% block content %}
+<section class="narrow stack">
+  <a href="{% url 'thread' thread.id %}">← Back to discussion</a>
+  <h1>Flag {% if target_reply %}reply{% else %}discussion{% endif %}</h1>
+  <p>Send this content to moderators for review.</p>
+  <form class="panel form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Send flag</button>
+  </form>
+</section>
+{% endblock %}

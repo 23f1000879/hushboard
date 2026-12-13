@@ -29,3 +29,14 @@ class AccountTests(TestCase):
 
         response = self.client.post(reverse("recover"), reset)
         self.assertContains(response, "could not be verified")
+
+    def test_login_attempts_are_limited_per_client_and_route(self):
+        for _ in range(12):
+            response = self.client.post(reverse("login"), {"username": "a_user"})
+            self.assertEqual(response.status_code, 200)
+        response = self.client.post(reverse("login"), {"username": "a_user"})
+        self.assertEqual(response.status_code, 429)
+        self.assertIn("Retry-After", response.headers)
+        self.assertEqual(self.client.get(reverse("login")).status_code, 200)
+        self.assertEqual(self.client.post(reverse("recover"), {}).status_code, 200)
+        self.assertEqual(self.client.post(reverse("login"), {}, REMOTE_ADDR="127.0.0.2").status_code, 200)

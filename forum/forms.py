@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Thread, Topic
+from .models import ContentFlag, Thread, Topic
 
 
 class ThreadForm(forms.ModelForm):
@@ -16,3 +16,9 @@ class ReplyForm(forms.Form):
     body = forms.CharField(
         label="Write a reply", max_length=4000, widget=forms.Textarea(attrs={"rows": 3})
     )
+
+
+class FlagForm(forms.ModelForm):
+    class Meta:
+        model = ContentFlag
+        fields = ["reason"]

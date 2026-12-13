@@ -17,3 +17,11 @@ $env:DJANGO_DEBUG = '1'
 Open http://127.0.0.1:8000/. Local development uses SQLite by default. To use PostgreSQL, set `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` and optionally `POSTGRES_HOST`, `POSTGRES_PORT` and `POSTGRES_SSLMODE`. Deployment also requires `DJANGO_SECRET_KEY` and `DJANGO_ALLOWED_HOSTS`.
 
 Run checks with `.venv/Scripts/python manage.py check` and tests with `.venv/Scripts/python manage.py test` while local development mode is enabled.
+
+## Moderation
+
+Create a local staff account with `.venv/Scripts/python manage.py createsuperuser` and open http://127.0.0.1:8000/staff/. Under **Submissions**, moderators can publish or decline a report, edit, or reply. Under **Content flags**, they can hide or restore flagged discussions or replies. Give routine staff only the permissions needed for those queues.
+
+## Hosting
+
+Set up HTTPS, static-file serving, backups, and a policy for access logs and retention before public deployment. The app throttles account POST requests using short-lived hashes derived from the client address. If a proxy sits in front of Django, configure per-client rate limits at the trusted proxy as well. Restrict staff access separately.

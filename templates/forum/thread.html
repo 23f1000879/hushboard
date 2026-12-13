@@ -15,6 +15,7 @@
     {% if thread.is_report and user.id == thread.author_id %}
       <p><a href="{% url 'edit_report' thread.id %}">Suggest an edit to your report</a></p>
     {% endif %}
+    <a href="{% url 'flag_thread' thread.id %}">Flag discussion</a>
     <form method="post" action="{% url 'bookmark' thread.id %}">
       {% csrf_token %}
       {% if bookmarked %}<input type="hidden" name="remove" value="1">{% endif %}
@@ -30,6 +31,7 @@
           {% if item.alias_id == author_alias.id %}<span class="badge">Author</span>{% endif %}
         </p>
         <div class="prose">{{ item.body|linebreaks }}</div>
+        {% if user.is_authenticated %}<a href="{% url 'flag_reply' thread.id item.id %}">Flag reply</a>{% endif %}
       </div>
     {% endfor %}
     {% include "forum/pagination.html" with page=replies %}

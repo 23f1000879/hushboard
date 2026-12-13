@@ -32,7 +32,7 @@ def activity(request):
 @require_http_methods(["GET", "POST"])
 def compose(request, thread_id=None):
     thread = (
-        get_object_or_404(Thread, pk=thread_id, is_report=True, author=request.user)
+        get_object_or_404(Thread, pk=thread_id, is_report=True, visible=True, author=request.user)
         if thread_id else None
     )
     data = request.POST if request.method == "POST" else None

@@ -1,3 +1,4 @@
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.contrib.postgres.search import SearchVector
 from django.core.paginator import Paginator
@@ -9,14 +10,14 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 
 from reports.models import Submission
 
-from .forms import ReplyForm, ThreadForm
-from .models import Bookmark, Reply, Thread, ThreadAlias, Topic
+from .forms import FlagForm, ReplyForm, ThreadForm
+from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 
 def listing():
-    return Thread.objects.annotate(
+    return Thread.objects.filter(visible=True).annotate(
         author_alias=FilteredRelation("aliases", condition=Q(aliases__user_id=F("author_id"))),
-        reply_count=Count("aliases__replies", distinct=True),
+        reply_count=Count("aliases__replies", filter=Q(aliases__replies__visible=True), distinct=True),
     ).values("id", "topic", "title", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
 
 
@@ -60,12 +61,12 @@ def ask(request):
 
 @require_GET
 def thread(request, thread_id):
-    item = get_object_or_404(Thread, pk=thread_id)
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
     return render_thread(request, item, ReplyForm())
 
 
 def render_thread(request, item, form):
-    replies = Reply.objects.filter(alias__thread=item).select_related("alias")
+    replies = Reply.objects.filter(alias__thread=item, visible=True).select_related("alias")
     page = Paginator(replies, 40).get_page(request.GET.get("page"))
     return render(request, "forum/thread.html", {
         "thread": item,
@@ -81,7 +82,7 @@ def render_thread(request, item, form):
 @login_required
 @require_POST
 def reply(request, thread_id):
-    item = get_object_or_404(Thread, pk=thread_id)
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
     form = ReplyForm(request.POST)
     if form.is_valid():
         if item.is_report:
@@ -100,7 +101,7 @@ def reply(request, thread_id):
 @login_required
 @require_POST
 def bookmark(request, thread_id):
-    item = get_object_or_404(Thread, pk=thread_id)
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
     marks = Bookmark.objects.filter(user=request.user, thread=item)
     if request.POST.get("remove") == "1":
         marks.delete()
@@ -117,3 +118,22 @@ def saved(request):
         request.GET.get("page")
     )
     return render(request, "forum/saved.html", {"threads": page})
+
+
+@login_required
+@require_http_methods(["GET", "POST"])
+def flag(request, thread_id, reply_id=None):
+    item = get_object_or_404(Thread, pk=thread_id, visible=True)
+    target_reply = (
+        get_object_or_404(Reply, pk=reply_id, alias__thread=item, visible=True)
+        if reply_id is not None else None
+    )
+    form = FlagForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        ContentFlag.objects.get_or_create(
+            thread=item, reply=target_reply, reporter=request.user,
+            defaults={"reason": form.cleaned_data["reason"]},
+        )
+        messages.success(request, "Your flag was sent to moderators.")
+        return redirect("thread", thread_id=item.pk)
+    return render(request, "forum/flag.html", {"form": form, "thread": item, "target_reply": target_reply})

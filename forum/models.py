@@ -14,6 +14,7 @@ class Topic(models.TextChoices):
 class Thread(models.Model):
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     topic = models.CharField(max_length=16, choices=Topic.choices, db_index=True, blank=True)
+    visible = models.BooleanField(default=True, db_index=True)
     is_report = models.BooleanField(default=False, db_index=True)
     service = models.CharField(max_length=80, blank=True)
     region = models.CharField(max_length=80, blank=True)
@@ -58,6 +59,7 @@ class ThreadAlias(models.Model):
 
 
 class Reply(models.Model):
+    visible = models.BooleanField(default=True)
     alias = models.ForeignKey(ThreadAlias, on_delete=models.CASCADE, related_name="replies")
     body = models.TextField()
     created_at = models.DateTimeField(auto_now_add=True)
@@ -73,4 +75,28 @@ class Bookmark(models.Model):
     class Meta:
         constraints = [
             models.UniqueConstraint(fields=["user", "thread"], name="one_bookmark_per_user_thread")
+        ]
+
+
+class ContentFlag(models.Model):
+    class Reason(models.TextChoices):
+        HARASSMENT = "harassment", "Harassment"
+        IDENTIFYING = "identifying", "Identifying details"
+        SPAM = "spam", "Spam"
+        OTHER = "other", "Other"
+
+    thread = models.ForeignKey(Thread, on_delete=models.CASCADE)
+    reply = models.ForeignKey(Reply, on_delete=models.CASCADE, null=True, blank=True)
+    reporter = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    reason = models.CharField(max_length=12, choices=Reason.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    handled_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["thread", "reporter"], condition=models.Q(reply__isnull=True),
+                name="unique_thread_flag_per_reporter",
+            ),
+            models.UniqueConstraint(fields=["reply", "reporter"], name="unique_reply_flag_per_reporter"),
         ]

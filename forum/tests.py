@@ -2,7 +2,7 @@ from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 
-from .models import Thread, ThreadAlias
+from .models import ContentFlag, Thread, ThreadAlias
 
 
 class DiscussionTests(TestCase):
@@ -27,3 +27,22 @@ class DiscussionTests(TestCase):
         self.assertNotContains(feed, user.username)
         unanswered = self.client.get(reverse("explore"), {"sort": "unanswered"})
         self.assertNotContains(unanswered, first.title)
+
+    def test_staff_can_hide_and_restore_flagged_content(self):
+        user = get_user_model().objects.create_user("flagging_user")
+        staff = get_user_model().objects.create_superuser("forum_staff", password="test-only")
+        self.client.force_login(user)
+        self.client.post(reverse("ask"), {"topic": "life", "title": "Sample question", "body": "Sample body"})
+        item = Thread.objects.get()
+        path = reverse("thread", args=[item.pk])
+
+        for _ in range(2):
+            self.client.post(reverse("flag_thread", args=[item.pk]), {"reason": "spam"})
+        flag = ContentFlag.objects.get()
+        self.client.force_login(staff)
+        endpoint = reverse("admin:forum_contentflag_changelist")
+        self.client.post(endpoint, {"action": "hide_selected", "_selected_action": str(flag.pk)})
+        self.assertEqual(self.client.get(path).status_code, 404)
+        self.assertNotContains(self.client.get(reverse("explore"), {"q": "sample"}), item.title)
+        self.client.post(endpoint, {"action": "restore_selected", "_selected_action": str(flag.pk)})
+        self.assertContains(self.client.get(path), item.title)

@@ -9,4 +9,6 @@ urlpatterns = [
     path("threads/<uuid:thread_id>/", views.thread, name="thread"),
     path("threads/<uuid:thread_id>/reply/", views.reply, name="reply"),
     path("threads/<uuid:thread_id>/bookmark/", views.bookmark, name="bookmark"),
+    path("threads/<uuid:thread_id>/flag/", views.flag, name="flag_thread"),
+    path("threads/<uuid:thread_id>/replies/<int:reply_id>/flag/", views.flag, name="flag_reply"),
 ]

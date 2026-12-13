@@ -21,6 +21,11 @@
     </nav>
   </header>
   <main class="layout" id="main">
+    {% if messages %}
+      <div class="stack" aria-live="polite">
+        {% for message in messages %}<p class="panel">{{ message }}</p>{% endfor %}
+      </div>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
   <nav class="mobile-nav" aria-label="Main">

@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from django.db import IntegrityError, transaction
 from django.test import TestCase
 from django.urls import reverse
 
@@ -8,7 +9,7 @@ from .models import RecoveryCredential
 class AccountTests(TestCase):
     def test_username_only_signup_login_and_single_use_recovery(self):
         password = "violet-dusk:walks-into-47"
-        response = self.client.post(reverse("signup"), {"username": "Somebody", "password": password})
+        response = self.client.post(reverse("signup"), {"username": "Somebody", "password": password, "confirm_password": password})
         code = response.context["code"]
         user = get_user_model().objects.get(username="somebody")
         self.assertEqual(user.email, "")
@@ -20,7 +21,7 @@ class AccountTests(TestCase):
         self.assertRedirects(response, reverse("explore"))
         self.client.post(reverse("logout"))
 
-        reset = {"username": "somebody", "recovery_code": code,
+        reset = {"username": "SoMeBoDy", "recovery_code": code,
                  "new_password1": "long-silver-orbit-415!", "new_password2": "long-silver-orbit-415!"}
         response = self.client.post(reverse("recover"), reset)
         self.assertNotEqual(response.context["code"], code)
@@ -40,3 +41,27 @@ class AccountTests(TestCase):
         self.assertEqual(self.client.get(reverse("login")).status_code, 200)
         self.assertEqual(self.client.post(reverse("recover"), {}).status_code, 200)
         self.assertEqual(self.client.post(reverse("login"), {}, REMOTE_ADDR="127.0.0.2").status_code, 200)
+
+    def test_signup_requires_matching_passwords(self):
+        password = "violet-dusk:walks-into-47"
+        for confirmation in ("", password.upper()):
+            page = self.client.post(reverse("signup"), {
+                "username": "Echo", "password": password, "confirm_password": confirmation,
+            })
+            self.assertIn("confirm_password", page.context["form"].errors)
+        self.assertFalse(get_user_model().objects.exists())
+
+    def test_username_capitalization_never_creates_a_second_account(self):
+        users = get_user_model().objects
+        password = "violet-dusk:walks-into-47"
+        users.create_user("Echo", password=password)
+        for username in ("echo", "ECHO"):
+            page = self.client.post(reverse("signup"), {
+                "username": username, "password": password, "confirm_password": password,
+            })
+            self.assertContains(page, "This username is unavailable.")
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            users.create_user("eChO", password=password)
+        self.assertEqual(users.count(), 1)
+        response = self.client.post(reverse("login"), {"username": "eCHO", "password": password})
+        self.assertRedirects(response, reverse("explore"))

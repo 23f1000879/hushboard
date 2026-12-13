@@ -7,7 +7,7 @@ from django.shortcuts import redirect, render
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
-from .forms import RecoveryForm, SignupForm
+from .forms import RecoveryForm, SignupForm, users_with_username
 from .models import RecoveryCredential
 
 User = get_user_model()
@@ -27,9 +27,13 @@ def signup(request):
         code = secrets.token_urlsafe(32)
         try:
             with transaction.atomic():
-                user = User.objects.create_user(**form.cleaned_data)
+                user = User.objects.create_user(
+                    username=form.cleaned_data["username"], password=form.cleaned_data["password"]
+                )
                 RecoveryCredential.objects.create(user=user, digest=recovery_digest(code))
         except IntegrityError:
+            if not users_with_username(form.cleaned_data["username"]).exists():
+                raise
             form.add_error("username", "This username is unavailable.")
         else:
             login(request, user)
@@ -42,7 +46,7 @@ def signup(request):
 def recover(request):
     data = request.POST if request.method == "POST" else None
     username = request.POST.get("username", "").strip().lower()[:32]
-    user = User.objects.filter(username=username, is_active=True).first() if data is not None else None
+    user = users_with_username(username).filter(is_active=True).first() if data is not None else None
     form = RecoveryForm(user or User(username=username), data=data)
     if form.is_valid():
         old_digest = recovery_digest(form.cleaned_data["recovery_code"])

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Create account{% endblock %}
+{% block content %}
+<section class="narrow">
+  <h1>Create account</h1>
+  <p>Your login username stays private. You'll get a new alias in each discussion.</p>
+  <form class="panel form" method="post">
+    {% csrf_token %}
+    {{ form.as_p }}
+    <button class="button" type="submit">Create account</button>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,31 @@
+from django.contrib.auth import get_user_model
+from django.test import TestCase
+from django.urls import reverse
+
+from .models import RecoveryCredential
+
+
+class AccountTests(TestCase):
+    def test_username_only_signup_login_and_single_use_recovery(self):
+        password = "violet-dusk:walks-into-47"
+        response = self.client.post(reverse("signup"), {"username": "Somebody", "password": password})
+        code = response.context["code"]
+        user = get_user_model().objects.get(username="somebody")
+        self.assertEqual(user.email, "")
+        self.assertNotEqual(RecoveryCredential.objects.get(user=user).digest, code)
+        self.assertIn("no-store", response.headers["Cache-Control"])
+
+        self.client.post(reverse("logout"))
+        response = self.client.post(reverse("login"), {"username": "SOMEBODY", "password": password})
+        self.assertRedirects(response, reverse("explore"))
+        self.client.post(reverse("logout"))
+
+        reset = {"username": "somebody", "recovery_code": code,
+                 "new_password1": "long-silver-orbit-415!", "new_password2": "long-silver-orbit-415!"}
+        response = self.client.post(reverse("recover"), reset)
+        self.assertNotEqual(response.context["code"], code)
+        user.refresh_from_db()
+        self.assertTrue(user.check_password(reset["new_password1"]))
+
+        response = self.client.post(reverse("recover"), reset)
+        self.assertContains(response, "could not be verified")

@@ -21,3 +21,15 @@ h1 { font-size: clamp(2rem, 5vw, 3.25rem); line-height: 1.12; margin-top: 0; }
 .panel { padding: 1rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: .85rem; }
 .panel > :first-child { margin-top: 0; }
 .panel > :last-child { margin-bottom: 0; }
+
+.actions { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; }
+.narrow { max-width: 36rem; margin-inline: auto; }
+.button { display: inline-flex; justify-content: center; align-items: center; padding: .55rem .9rem; min-height: 2.75rem; border: 1px solid transparent; border-radius: .55rem; background: var(--accent); color: #191326; font: inherit; font-weight: 700; text-decoration: none; cursor: pointer; }
+.button.secondary { background: var(--surface); border-color: var(--line); color: var(--ink); }
+.form { display: grid; gap: 1rem; }
+.form p { margin: 0; }
+.form label { display: block; margin-bottom: .25rem; font-weight: 650; }
+.form input:not([type="hidden"]), .form textarea, .form select { width: 100%; padding: .65rem; background: var(--background); border: 1px solid var(--line); border-radius: .45rem; color: var(--ink); font: inherit; }
+.form .helptext { color: var(--muted); font-size: .9rem; }
+.errorlist { margin: 0 0 .45rem; color: #ffc2cf; }
+.recovery-code { overflow-wrap: anywhere; color: var(--accent); }

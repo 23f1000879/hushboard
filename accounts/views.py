@@ -1,0 +1,60 @@
+import hashlib
+import secrets
+
+from django.contrib.auth import get_user_model, login
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect, render
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
+
+from .forms import RecoveryForm, SignupForm
+from .models import RecoveryCredential
+
+User = get_user_model()
+
+
+def recovery_digest(code):
+    return hashlib.sha256(code.encode("utf-8")).hexdigest()
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def signup(request):
+    if request.user.is_authenticated:
+        return redirect("explore")
+    form = SignupForm(request.POST if request.method == "POST" else None)
+    if form.is_valid():
+        code = secrets.token_urlsafe(32)
+        try:
+            with transaction.atomic():
+                user = User.objects.create_user(**form.cleaned_data)
+                RecoveryCredential.objects.create(user=user, digest=recovery_digest(code))
+        except IntegrityError:
+            form.add_error("username", "This username is unavailable.")
+        else:
+            login(request, user)
+            return render(request, "accounts/recovery_code.html", {"code": code})
+    return render(request, "accounts/signup.html", {"form": form})
+
+
+@never_cache
+@require_http_methods(["GET", "POST"])
+def recover(request):
+    data = request.POST if request.method == "POST" else None
+    username = request.POST.get("username", "").strip().lower()[:32]
+    user = User.objects.filter(username=username, is_active=True).first() if data is not None else None
+    form = RecoveryForm(user or User(username=username), data=data)
+    if form.is_valid():
+        old_digest = recovery_digest(form.cleaned_data["recovery_code"])
+        new_code = secrets.token_urlsafe(32)
+        with transaction.atomic():
+            updated = RecoveryCredential.objects.filter(
+                user_id=user.pk if user else None, digest=old_digest
+            ).update(digest=recovery_digest(new_code))
+            if updated:
+                form.save()
+        if updated:
+            login(request, user)
+            return render(request, "accounts/recovery_code.html", {"code": new_code})
+        form.add_error(None, "That username and recovery code could not be verified.")
+    return render(request, "accounts/recover.html", {"form": form})

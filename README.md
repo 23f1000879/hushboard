@@ -32,4 +32,4 @@ Create a local staff account with `.venv/Scripts/python manage.py createsuperuse
 
 ## Hosting
 
-Build the frontend with `npm run build` before running `collectstatic`. Run one Uvicorn worker for local Socket.IO updates and serve collected static files through the production proxy. Set up HTTPS, static-file serving, backups, and a policy for access logs and retention before public deployment. The app throttles account POST requests using short-lived hashes derived from the client address. If a proxy sits in front of Django, configure per-client rate limits at the trusted proxy as well. Restrict staff access separately.
+Build the frontend with `npm run build`, then run `python manage.py collectstatic --noinput`. In production the ASGI app serves the collected files at `/static/`. Run one Uvicorn worker for live Socket.IO updates. Set up HTTPS, backups, and a policy for access logs and retention before public deployment. The app throttles account POST requests using short-lived hashes derived from the client address. If a proxy sits in front of Django, configure per-client rate limits at the trusted proxy as well. Restrict staff access separately.

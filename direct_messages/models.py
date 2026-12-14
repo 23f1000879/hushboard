@@ -43,6 +43,8 @@ class Message(models.Model):
     author = models.ForeignKey("forum.ThreadAlias", on_delete=models.CASCADE, related_name="+")
     client_id = models.UUIDField(default=uuid.uuid4)
     body = models.TextField(max_length=2000)
+    edited_at = models.DateTimeField(null=True, blank=True)
+    deleted_at = models.DateTimeField(null=True, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

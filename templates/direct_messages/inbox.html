@@ -54,8 +54,22 @@
               <li class="dm-message{% if item.author_id == viewer.pk %} own{% endif %}">
                 <div class="dm-bubble">
                   <span class="sr-only">{% if item.author_id == viewer.pk %}You{% else %}{{ peer.name }}{% endif %}</span>
-                  <p>{{ item.body|linebreaksbr }}</p>
-                  <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:"M j, H:i" }}</time>
+                  {% if item.deleted_at %}
+                    <p class="content-deleted">This message was deleted by {{ item.author.name }}.</p>
+                  {% else %}
+                    <p>{{ item.body|linebreaksbr }}</p>
+                  {% endif %}
+                  <div class="dm-message-meta">
+                    <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:"M j, H:i" }}</time>
+                    {% if item.edited_at and not item.deleted_at %}<span class="content-edited">Edited</span>{% endif %}
+                    {% if item.author_id == viewer.pk and not item.deleted_at %}
+                      <details class="dm-message-options">
+                        <summary aria-label="Message options">···</summary>
+                        <a href="{% url 'edit_message' chat.pk item.pk %}{% querystring %}">Edit</a>
+                        <a href="{% url 'delete_message' chat.pk item.pk %}{% querystring %}">Delete</a>
+                      </details>
+                    {% endif %}
+                  </div>
                 </div>
               </li>
             {% endfor %}

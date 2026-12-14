@@ -66,11 +66,16 @@
                 {% if item.alias_id == author_alias.id %}<span class="thread-author">Author</span>{% endif %}
                 <time datetime="{{ item.created_at|date:'c' }}" title="{{ item.created_at|date:'M j, Y H:i T' }}">{{ item.created_at|date:'M j, Y' }}</time>
               </div>
-              {% if item.in_reply_to.visible and item.in_reply_to.alias.thread_id == thread.id %}
-                <p class="reply-reference">Reply to <a href="{% url 'reply_link' thread.id item.in_reply_to_id %}">{{ item.in_reply_to.alias.name }}</a></p>
+              {% if item.deleted_at %}
+                <p class="content-deleted">This comment was deleted by {{ item.alias.name }}.</p>
+              {% else %}
+                {% if item.edited_at %}<span class="content-edited" title="{{ item.edited_at|date:'M j, Y H:i T' }}">Edited</span>{% endif %}
+                {% if item.in_reply_to.visible and item.in_reply_to.alias.thread_id == thread.id %}
+                  <p class="reply-reference">Reply to <a href="{% url 'reply_link' thread.id item.in_reply_to_id %}">{{ item.in_reply_to.alias.name }}</a></p>
+                {% endif %}
+                <div class="prose thread-copy">{{ item.body|linebreaks }}</div>
               {% endif %}
-              <div class="prose thread-copy">{{ item.body|linebreaks }}</div>
-              {% if user.is_authenticated %}
+              {% if user.is_authenticated and not item.deleted_at %}
                 <div class="comment-actions">
                   <a class="reply-to-comment" href="{% url 'respond' thread.id item.id %}?page={{ replies.number }}#reply-form">Reply</a>
                   {% if item.alias.user_id != user.id %}
@@ -79,11 +84,16 @@
                 </div>
               {% endif %}
             </div>
-            {% if user.is_authenticated %}
+            {% if user.is_authenticated and not item.deleted_at %}
               <details class="thread-menu reply-menu">
                 <summary class="thread-utility" aria-label="More reply actions"><span class="thread-ellipsis" aria-hidden="true">···</span></summary>
                 <div class="thread-menu-links">
-                  <a href="{% url 'flag_reply' thread.id item.id %}">Flag reply</a>
+                  {% if item.alias.user_id == user.id %}
+                    <a href="{% url 'edit_reply' thread.id item.id %}">Edit comment</a>
+                    <a href="{% url 'delete_reply' thread.id item.id %}">Delete comment</a>
+                  {% else %}
+                    <a href="{% url 'flag_reply' thread.id item.id %}">Flag reply</a>
+                  {% endif %}
                 </div>
               </details>
             {% endif %}

@@ -6,7 +6,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db import transaction
-from django.db.models import F, OuterRef, Q, Subquery
+from django.db.models import Case, F, OuterRef, Q, Subquery, TextField, Value, When
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.utils import timezone
@@ -16,7 +16,7 @@ from django.views.decorators.http import require_GET, require_http_methods, requ
 from accounts.throttle import throttle_post
 from forum.models import ThreadAlias
 
-from .forms import MessageForm
+from .forms import MessageEditForm, MessageForm
 from .models import Conversation, Message
 from .realtime import notify_users, socket_token
 
@@ -32,9 +32,14 @@ def announce(chat):
 
 
 def render_inbox(request, chat=None, form=None):
-    latest = Message.objects.filter(conversation=OuterRef("pk")).order_by("-pk")
+    latest = Message.objects.filter(conversation=OuterRef("pk")).annotate(
+        preview=Case(
+            When(deleted_at__isnull=False, then=Value("Message deleted")),
+            default=F("body"), output_field=TextField(),
+        )
+    ).order_by("-pk")
     chats = membership(request.user).annotate(
-        latest_body=Subquery(latest.values("body")[:1]),
+        latest_body=Subquery(latest.values("preview")[:1]),
     ).order_by("-updated_at", "-pk")
     inbox_page = Paginator(chats, 30).get_page(request.GET.get("inbox_page"))
     rows = []
@@ -77,7 +82,7 @@ def conversation(request, conversation_id):
 def start(request, thread_id, alias_id):
     peer = get_object_or_404(
         ThreadAlias.objects.filter(thread_id=thread_id, thread__visible=True)
-        .filter(Q(thread__author_id=F("user_id")) | Q(replies__visible=True))
+        .filter(Q(thread__author_id=F("user_id")) | Q(replies__visible=True, replies__deleted_at__isnull=True))
         .exclude(user=request.user).select_related("thread").distinct(),
         pk=alias_id,
     )
@@ -150,3 +155,34 @@ def send(request, conversation_id):
         announce(chat)
         return redirect("messages_conversation", conversation_id=chat.pk)
     return render_inbox(request, chat, form)
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def change_message(request, conversation_id, message_id, *, deleting=False):
+    chat = get_object_or_404(membership(request.user), pk=conversation_id)
+    viewer, _ = chat.participants(request.user.pk)
+    owned = chat.messages.filter(pk=message_id, author=viewer, deleted_at__isnull=True)
+    target = get_object_or_404(owned)
+    return_url = reverse("messages_conversation", args=[chat.pk], query=request.GET)
+    form = None if deleting else MessageEditForm(
+        request.POST if request.method == "POST" else None, initial={"body": target.body}
+    )
+    if request.method == "POST":
+        if deleting:
+            changed = owned.update(body="", deleted_at=timezone.now())
+        elif form.is_valid():
+            body = form.cleaned_data["body"]
+            changed = owned.exclude(body=body).update(body=body, edited_at=timezone.now())
+        else:
+            changed = None
+        if changed is not None:
+            if changed:
+                announce(chat)
+            return redirect(return_url)
+    return render(request, "forum/content_action.html", {
+        "heading": "Delete message?" if deleting else "Edit message",
+        "button_label": "Delete message" if deleting else "Save changes",
+        "form": form, "return_url": return_url,
+    })

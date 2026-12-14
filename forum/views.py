@@ -12,7 +12,7 @@ from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods, require_POST
 
-from .forms import FlagForm, ReplyForm, ThreadForm, TopicForm
+from .forms import CommentEditForm, FlagForm, ReplyForm, ThreadForm, TopicForm
 from .models import Bookmark, ContentFlag, Reply, Thread, ThreadAlias, Topic
 
 REPLIES_PER_PAGE = 40
@@ -22,7 +22,7 @@ def listing():
     return Thread.objects.filter(visible=True).annotate(
         author_alias=FilteredRelation("aliases", condition=Q(aliases__user_id=F("author_id"))),
         excerpt=Substr("body", 1, 171),
-        reply_count=Count("aliases__replies", filter=Q(aliases__replies__visible=True), distinct=True),
+        reply_count=Count("aliases__replies", filter=Q(aliases__replies__visible=True, aliases__replies__deleted_at__isnull=True), distinct=True),
     ).values("id", "topic_id", "topic__name", "title", "excerpt", "author_alias__name", "reply_count", "created_at", "active_at", "is_report", "service", "region")
 
 
@@ -125,7 +125,7 @@ def reply_link(request, thread_id, reply_id):
 @require_GET
 def respond(request, thread_id, reply_id):
     item = get_object_or_404(Thread, pk=thread_id, visible=True)
-    target = get_object_or_404(visible_replies(item).select_related("alias"), pk=reply_id)
+    target = get_object_or_404(visible_replies(item).select_related("alias"), pk=reply_id, deleted_at__isnull=True)
     return render_thread(request, item, ReplyForm(thread=item, initial={"in_reply_to": target}), target)
 
 
@@ -175,11 +175,11 @@ def bookmark(request, thread_id):
 @require_GET
 def you(request):
     viewer = request.user
-    replies = Reply.objects.filter(visible=True, alias__thread__visible=True)
+    replies = Reply.objects.filter(visible=True, deleted_at__isnull=True, alias__thread__visible=True)
     comments = replies.filter(alias__user=viewer)
     incoming = replies.exclude(alias__user=viewer).filter(
         Q(in_reply_to__isnull=True, alias__thread__author=viewer)
-        | Q(in_reply_to__visible=True, in_reply_to__alias__user=viewer,
+        | Q(in_reply_to__visible=True, in_reply_to__deleted_at__isnull=True, in_reply_to__alias__user=viewer,
             in_reply_to__alias__thread_id=F("alias__thread_id"))
     )
     posts = Thread.objects.filter(visible=True, author=viewer)
@@ -227,7 +227,7 @@ def saved(request):
 def flag(request, thread_id, reply_id=None):
     item = get_object_or_404(Thread, pk=thread_id, visible=True)
     target_reply = (
-        get_object_or_404(Reply, pk=reply_id, alias__thread=item, visible=True)
+        get_object_or_404(Reply, pk=reply_id, alias__thread=item, visible=True, deleted_at__isnull=True)
         if reply_id is not None else None
     )
     form = FlagForm(request.POST if request.method == "POST" else None)
@@ -239,3 +239,31 @@ def flag(request, thread_id, reply_id=None):
         messages.success(request, "Your flag was sent to moderators.")
         return redirect("thread", thread_id=item.pk)
     return render(request, "forum/flag.html", {"form": form, "thread": item, "target_reply": target_reply})
+
+
+@never_cache
+@login_required
+@require_http_methods(["GET", "POST"])
+def change_reply(request, thread_id, reply_id, *, deleting=False):
+    owned = Reply.objects.filter(
+        pk=reply_id, alias__thread_id=thread_id, alias__thread__visible=True,
+        alias__user=request.user, visible=True, deleted_at__isnull=True,
+    )
+    target = get_object_or_404(owned)
+    return_url = reverse("reply_link", args=[thread_id, target.pk])
+    form = None if deleting else CommentEditForm(
+        request.POST if request.method == "POST" else None, initial={"body": target.body}
+    )
+    if request.method == "POST":
+        if deleting:
+            owned.update(body="", deleted_at=timezone.now())
+            return redirect(return_url)
+        if form.is_valid():
+            body = form.cleaned_data["body"]
+            owned.exclude(body=body).update(body=body, edited_at=timezone.now())
+            return redirect(return_url)
+    return render(request, "forum/content_action.html", {
+        "heading": "Delete comment?" if deleting else "Edit comment",
+        "button_label": "Delete comment" if deleting else "Save changes",
+        "form": form, "return_url": return_url,
+    })

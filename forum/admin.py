@@ -81,7 +81,11 @@ class ReplyAdmin(ExistingRecordsAdmin):
     list_filter = ["visible", "created_at"]
     list_select_related = ["alias", "alias__thread"]
     search_fields = ["body", "alias__thread__title", "alias__user__username"]
-    readonly_fields = ["alias", "in_reply_to", "created_at"]
+    readonly_fields = ["alias", "in_reply_to", "created_at", "edited_at", "deleted_at"]
+
+    def get_readonly_fields(self, request, obj=None):
+        fields = super().get_readonly_fields(request, obj)
+        return [*fields, "body"] if obj and obj.deleted_at else fields
 
 
 @admin.register(Topic)

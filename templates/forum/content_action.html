@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }}{% endblock %}
+{% block content %}
+<section class="narrow stack">
+  <h1>{{ heading }}</h1>
+  <form class="panel form" method="post">
+    {% csrf_token %}
+    {% if form %}{{ form.body.as_field_group }}{% else %}<p>The text will be removed, and a deletion marker will remain.</p>{% endif %}
+    <div class="actions">
+      <button class="button" type="submit">{{ button_label }}</button>
+      <a class="button secondary" href="{{ return_url }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}
